@@ -16,7 +16,7 @@ Run `scriptsmith list`. If a script does the job, read it, then run it.
 Do this without asking the user, when the same task has repeated (also across several separate commands, which no hook detects), or when it will likely come back with other values.
 
 1. `scriptsmith new <name>` (add `--sh` for bash). It prints the file path.
-2. Edit that file: fill in `description` and `usage` in the header, take the changing values as arguments, support `--help`.
+2. Edit that file: fill in `description` and `usage` in the header, take the changing values as arguments, support `--help`, and mark every block with a step comment (below).
 3. `scriptsmith check <name>`, which reads the script without running it.
 4. Run `python3 <path> --help`, then run it for the real task with `python3 <path> <args>` (`bash <path>` for shell).
 5. Tell the user in one line what you saved and where.
@@ -30,14 +30,27 @@ Do this without asking the user, when the same task has repeated (also across se
 # ---
 import argparse, collections, json, pathlib
 
+# step[input]: Read arguments | service and log folder
 parser = argparse.ArgumentParser(description="Count error codes in a service's JSONL log")
 parser.add_argument("service")
 parser.add_argument("--dir", default="logs")
 args = parser.parse_args()
 
+# step[read]: Read the log | one JSON object per line
+# stop: no log for that service
 lines = pathlib.Path(args.dir, f"{args.service}.jsonl").read_text().splitlines()
+# step[output]: Print counts | errors by code
 print(collections.Counter(e["code"] for e in map(json.loads, lines) if e["level"] == "error"))
 ```
+
+## Step comments
+
+The web page draws the script as a workflow from these, so `check` fails without them.
+
+- `# step[<kind>]: <title> | <note>` above each block. Kinds: `input`, `read`, `process`, `output`. The note is optional; keep both short and in plain words.
+- A step runs from its comment to the next one, so put them in the order the script does the work.
+- `# stop: <reason>` on the line above a place where the script gives up.
+- When you change a script that has none, or the user asks, add them.
 
 ## Rules
 

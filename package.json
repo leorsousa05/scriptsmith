@@ -1,0 +1,23 @@
+{
+  "name": "scriptsmith",
+  "private": true,
+  "scripts": {
+    "build": "bun build.ts",
+    "typecheck": "tsc",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@xyflow/react": "^13.1.0",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

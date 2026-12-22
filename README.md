@@ -24,7 +24,7 @@ Scriptsmith is a [Claude Code](https://code.claude.com) plugin that turns repeat
 
 ## Getting started
 
-You need [Claude Code](https://code.claude.com), plus `bun`, `python3` and `git` on your `PATH`. There are no npm packages to install.
+You need [Claude Code](https://code.claude.com), plus `bun`, `python3` and `git` on your `PATH`. There is nothing to install with npm: the web page ships built.
 
 ```bash
 git clone https://github.com/leorsousa05/scriptsmith
@@ -40,7 +40,7 @@ claude --plugin-dir ./scriptsmith
 
 - **At session start**, Claude is asked to script any task likely to come back with other values, and gets the list of scripts already saved.
 - **After each shell command**, a hook counts its shape, ignoring the values. When the same shape succeeds 3 times in a project, Claude is told to save it as a script.
-- **A skill** tells Claude how to write it: one file, a short header, arguments instead of fixed values, and `--help`.
+- **A skill** tells Claude how to write it: one file, a short header, arguments instead of fixed values, `--help`, and a comment above each step.
 
 ```python
 #!/usr/bin/env python3
@@ -49,6 +49,11 @@ claude --plugin-dir ./scriptsmith
 # description: Total amount and row count per status in an orders CSV
 # usage: total-by-status.py <csv> [<csv> ...]
 # ---
+
+# step[read]: Read rows | one file at a time
+# stop: a column is missing
+...
+# step[output]: Print table | total and count per status
 ```
 
 | What | Where |
@@ -67,7 +72,13 @@ Ask Claude to open the scripts page, or start it yourself from inside your proje
 /path/to/scriptsmith/bin/scriptsmith ui
 ```
 
-Open the printed link to search scripts, read their code, see how often each one ran, edit descriptions, delete them, or move a project script to global. The page cannot run scripts. It listens on `127.0.0.1` only, and the link carries a random token.
+Open the printed link. It is a dashboard with a sidebar, in light and dark:
+
+- **Overview**: totals, runs per script, what ran last, and which scripts never ran or have no steps marked.
+- **Scripts**: every script in a table you can search, filter by scope and sort.
+- **A script**: its workflow as connected steps, built from the `# step[...]` and `# stop:` comments, with the code below. Select a step to see its lines. Here you can edit the description, delete the script, or move a project script to global.
+
+A script without step comments shows as a single block; ask Claude to add them. The page cannot run or edit code. It listens on `127.0.0.1` only, and the link carries a random token.
 
 ## Commands
 
@@ -76,7 +87,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | Command | What it does |
 | --- | --- |
 | `scriptsmith new <name> [--sh] [--global]` | Create a script from the template |
-| `scriptsmith check <name>` | Check the header and syntax without running it |
+| `scriptsmith check <name>` | Check the header, syntax and step comments without running it |
 | `scriptsmith list` | List project and global scripts |
 | `scriptsmith promote <name>` | Move a project script to global |
 | `scriptsmith ui` | Serve the web page |
@@ -93,7 +104,12 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 
 ## Development
 
+The page is React, TypeScript and Tailwind in `web/src`. Its build in `web/dist` is committed, so using the plugin needs no packages; changing the page does.
+
 ```bash
+bun install
+bun run build      # after any change under web/
+bun run typecheck
 bun test
 ```
 

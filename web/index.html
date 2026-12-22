@@ -4,34 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scriptsmith</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <header>
-    <h1>Scriptsmith</h1>
-    <label>Search scripts <input id="search" type="search" autocomplete="off"></label>
-  </header>
-  <p id="status" role="status"></p>
-  <main>
-    <nav id="list" aria-label="Scripts"></nav>
-    <article id="detail" hidden>
-      <h2 id="name"></h2>
-      <p id="meta"></p>
-      <form id="edit">
-        <label for="description">Description</label>
-        <div class="row">
-          <input id="description" maxlength="200" required>
-          <button>Save description</button>
-        </div>
-      </form>
-      <p id="path"></p>
-      <div class="row">
-        <button id="promote" type="button">Move to global</button>
-        <button id="delete" type="button" class="danger">Delete script</button>
-      </div>
-      <pre id="code" tabindex="0" aria-label="Script code"></pre>
-    </article>
-  </main>
-  <script src="/app.js"></script>
+  <div id="root"></div>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

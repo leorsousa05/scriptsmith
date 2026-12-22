@@ -3,18 +3,29 @@ import { join } from "node:path";
 import { assertName } from "./paths";
 import { deleteScript, findScript, listScripts, promoteScript, setDescription } from "./scripts";
 import { usage } from "./state";
+import { parseSteps } from "./steps";
 
-const WEB = join(import.meta.dir, "..", "web");
-const FILES: Record<string, string> = { "/": "index.html", "/app.js": "app.js", "/style.css": "style.css" };
+const WEB = join(import.meta.dir, "..", "web", "dist");
+const FILES: Record<string, string> = { "/": "index.html", "/app.js": "app.js", "/app.css": "app.css" };
 const SECURITY = { "Content-Security-Policy": "default-src 'self'" };
 
 const fail = (status: number, message: string) => Response.json({ error: message }, { status });
 const done = () => new Response(null, { status: 204 });
 
+function stepsIn(path: string) {
+  try {
+    return parseSteps(readFileSync(path, "utf8"));
+  } catch {
+    return [];
+  }
+}
+
 async function api(cwd: string, request: Request, path: string): Promise<Response> {
   if (path === "/api/scripts" && request.method === "GET") {
     try {
-      return Response.json(listScripts(cwd).map((script) => ({ ...script, ...usage(script.path) })));
+      return Response.json(
+        listScripts(cwd).map((script) => ({ ...script, ...usage(script.path), steps: stepsIn(script.path).length })),
+      );
     } catch (error) {
       return fail(500, (error as Error).message);
     }
@@ -33,7 +44,10 @@ async function api(cwd: string, request: Request, path: string): Promise<Respons
     const script = findScript(cwd, name, scope);
     if (action === "promote" && scope === "project" && request.method === "POST") promoteScript(cwd, name);
     else if (action) return fail(404, "not found");
-    else if (request.method === "GET") return Response.json({ code: readFileSync(script.path, "utf8") });
+    else if (request.method === "GET") {
+      const code = readFileSync(script.path, "utf8");
+      return Response.json({ code, steps: parseSteps(code) });
+    }
     else if (request.method === "DELETE") deleteScript(cwd, name, scope);
     else if (request.method === "PATCH") {
       const { description } = (await request.json().catch(() => null)) ?? {};

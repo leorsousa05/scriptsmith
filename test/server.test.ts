@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createScript, findScript, listScripts } from "../src/scripts";
 import { startUi } from "../src/server";
+import { parseSteps } from "../src/steps";
 import { recordUse } from "../src/state";
 
 let cwd: string;
@@ -31,7 +32,7 @@ test("rejects a missing token and a foreign host", async () => {
 });
 
 test("serves the page with a self-only policy", async () => {
-  for (const path of ["/", "/app.js", "/style.css"]) {
+  for (const path of ["/", "/app.js", "/app.css"]) {
     const response = await fetch(origin + path);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-security-policy")).toBe("default-src 'self'");
@@ -67,4 +68,14 @@ test("rejects bad input without touching files", async () => {
   expect((await api("/api/scripts/project/demo", "PATCH", { description: 5 })).status).toBe(400);
   expect((await api("/api/scripts/project/demo/promote", "POST")).status).toBe(409);
   expect(listScripts(cwd)).toHaveLength(2);
+});
+
+test("reports steps in the list and detail", async () => {
+  const path = createScript(cwd, "flow", "sh", "project");
+  appendFileSync(path, "# step[input]: Args\n# step[output]: Print | totals\n");
+  createScript(cwd, "plain", "sh", "project");
+  const list = await (await api("/api/scripts")).json();
+  expect(list.map((s: { name: string; steps: number }) => [s.name, s.steps])).toEqual([["flow", 2], ["plain", 0]]);
+  const detail = await (await api("/api/scripts/project/flow")).json();
+  expect(detail.steps).toEqual(parseSteps(readFileSync(path, "utf8")));
 });

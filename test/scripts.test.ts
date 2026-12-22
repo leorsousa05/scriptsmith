@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -31,6 +31,7 @@ test("create writes a template that passes check", () => {
     expect(statSync(path).mode & 0o111).not.toBe(0);
     expect(findScript(cwd, `demo-${lang}`).name).toBe(`demo-${lang}`);
     setDescription(cwd, `demo-${lang}`, "project", "demo");
+    appendFileSync(path, "# step[input]: Args\n");
     checkScript(cwd, `demo-${lang}`);
     expect(Bun.spawnSync([path, "--help"]).exitCode).toBe(0);
   }
@@ -52,9 +53,14 @@ test("check fails on missing description, wrong name and syntax error", () => {
   expect(() => checkScript(cwd, "c")).toThrow("syntax");
 });
 
+test("check fails when a script has no step marker", () => {
+  put(cwd, "n.py", header("n") + "print(1)\n");
+  expect(() => checkScript(cwd, "n")).toThrow("step");
+});
+
 test("check does not execute the script", () => {
   const marker = join(cwd, "ran");
-  put(cwd, "m.py", header("m") + `open(${JSON.stringify(marker)}, "w")\n`);
+  put(cwd, "m.py", header("m") + "# step[process]: Touch\n" + `open(${JSON.stringify(marker)}, "w")\n`);
   checkScript(cwd, "m");
   expect(existsSync(marker)).toBe(false);
 });

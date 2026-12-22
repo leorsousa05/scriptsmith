@@ -4,6 +4,7 @@ import {
 import { basename, dirname, join } from "node:path";
 import { assertName, isHomeProject, type Scope, scriptsDir } from "./paths";
 import { moveUsage } from "./state";
+import { parseSteps } from "./steps";
 
 export type Script = { name: string; description: string; usage: string; scope: Scope; path: string };
 
@@ -104,6 +105,9 @@ export function checkScript(cwd: string, name: string): void {
     : ["bash", "-n", path];
   const result = Bun.spawnSync(parse, { stderr: "pipe" });
   if (!result.success) throw new Error(`syntax error:\n${result.stderr.toString()}`);
+  if (!parseSteps(readFileSync(path, "utf8")).length) {
+    throw new Error('no step markers: add "# step[read]: Title" above each block');
+  }
 }
 
 export function promoteScript(cwd: string, name: string): string {
