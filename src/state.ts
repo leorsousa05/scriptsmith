@@ -40,3 +40,11 @@ export function recordUse(path: string): void {
   all[path] = { count: (all[path]?.count ?? 0) + 1, lastRun: new Date().toISOString() };
   write("usage.json", all);
 }
+
+export function moveUsage(from: string, to: string): void {
+  const all = read<Usage>("usage.json");
+  if (!all[from]) return;
+  all[to] = all[from];
+  delete all[from];
+  write("usage.json", all);
+}

@@ -30,6 +30,7 @@ test("create writes a template that passes check", () => {
     expect(path).toEndWith(`.claude/scripts/demo-${lang}.${lang}`);
     expect(statSync(path).mode & 0o111).not.toBe(0);
     expect(findScript(cwd, `demo-${lang}`).name).toBe(`demo-${lang}`);
+    setDescription(cwd, `demo-${lang}`, "project", "demo");
     checkScript(cwd, `demo-${lang}`);
     expect(Bun.spawnSync([path, "--help"]).exitCode).toBe(0);
   }

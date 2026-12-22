@@ -36,7 +36,7 @@ async function api(cwd: string, request: Request, path: string): Promise<Respons
     else if (request.method === "GET") return Response.json({ code: readFileSync(script.path, "utf8") });
     else if (request.method === "DELETE") deleteScript(cwd, name, scope);
     else if (request.method === "PATCH") {
-      const { description } = await request.json().catch(() => ({}));
+      const { description } = (await request.json().catch(() => null)) ?? {};
       if (typeof description !== "string") return fail(400, "description must be text");
       setDescription(cwd, name, scope, description);
     } else return fail(405, "method not allowed");

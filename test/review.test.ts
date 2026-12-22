@@ -1,12 +1,13 @@
 import { beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onBash } from "../src/hooks/post-tool-use";
 import { dataDir } from "../src/paths";
-import { createScript, deleteScript, listScripts, setDescription } from "../src/scripts";
+import { checkScript, createScript, deleteScript, listScripts, promoteScript, setDescription } from "../src/scripts";
+import { startUi } from "../src/server";
 import { signature } from "../src/signature";
-import { usage } from "../src/state";
+import { recordUse, usage } from "../src/state";
 
 const ROOT = join(import.meta.dir, "..");
 let cwd: string;
@@ -73,4 +74,56 @@ test("editing a non UTF-8 script is refused, bytes unchanged", () => {
   writeFileSync(path, bytes);
   expect(() => setDescription(cwd, "latin", "project", "new")).toThrow("UTF-8");
   expect(readFileSync(path).equals(bytes)).toBe(true);
+});
+
+test("odd heredoc delimiters hide the body", () => {
+  for (const command of ["python3 <<'END-X'\na; b && c\nEND-X", "python3 <<\\EOF\na; b\nEOF"]) {
+    expect(signature(command)).toBe("python3 <inline>");
+  }
+});
+
+test("a symlinked HOME that is also the project lists each script once", () => {
+  const real = mkdtempSync(join(tmpdir(), "real-"));
+  Bun.spawnSync(["git", "init", "-q", real]);
+  process.env.HOME = `${real}-link`;
+  symlinkSync(real, process.env.HOME);
+  createScript(process.env.HOME, "once", "py", "global");
+  expect(listScripts(process.env.HOME)).toHaveLength(1);
+});
+
+test("CRLF header keeps its description, also when edited", () => {
+  const path = createScript(cwd, "crlf", "sh", "project");
+  writeFileSync(path, "# ---\r\n# name: crlf\r\n# description: old\r\n# ---\r\necho\r\n");
+  expect(listScripts(cwd)[0].description).toBe("old");
+  setDescription(cwd, "crlf", "project", "new");
+  expect(readFileSync(path, "utf8")).toBe("# ---\r\n# name: crlf\r\n# description: new\r\n# ---\r\necho\r\n");
+});
+
+test("check rejects the untouched template description", () => {
+  createScript(cwd, "blank", "py", "project");
+  expect(() => checkScript(cwd, "blank")).toThrow("description");
+});
+
+test("promote keeps the use count", () => {
+  recordUse(createScript(cwd, "kept", "py", "project"));
+  expect(usage(promoteScript(cwd, "kept")).count).toBe(1);
+});
+
+test("a syntax check of a script is not a use", () => {
+  const path = createScript(cwd, "syn", "sh", "project");
+  onBash("bash -n .claude/scripts/syn.sh", cwd);
+  expect(usage(path).count).toBe(0);
+});
+
+test("PATCH with a null body is a 400", async () => {
+  createScript(cwd, "nul", "py", "project");
+  const ui = startUi(cwd);
+  const url = new URL(ui.url);
+  const response = await fetch(`${url.origin}/api/scripts/project/nul`, {
+    method: "PATCH",
+    headers: { "X-Token": url.searchParams.get("token")! },
+    body: "null",
+  });
+  ui.stop();
+  expect(response.status).toBe(400);
 });

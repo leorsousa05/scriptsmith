@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -12,6 +13,9 @@ export function projectRoot(cwd: string): string {
 
 export const scriptsDir = (scope: Scope, cwd: string) =>
   join(scope === "global" ? home() : projectRoot(cwd), ".claude", "scripts");
+
+// git reports real paths, so a symlinked HOME must be resolved before comparing.
+export const isHomeProject = (cwd: string) => realpathSync(projectRoot(cwd)) === realpathSync(home());
 
 export const dataDir = () => join(home(), ".claude", "scriptsmith");
 

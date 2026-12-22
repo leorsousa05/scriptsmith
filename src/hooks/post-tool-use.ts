@@ -20,6 +20,7 @@ function scriptsRun(command: string, cwd: string): { path: string; help: boolean
       .replace(/^(~|\$HOME|\$\{HOME\})(?=\/)/, home());
   const known = new Set(listScripts(cwd).map((script) => script.path));
   return commandWords(command).flatMap(([program, ...rest]) => {
+    if (INTERPRETER.test(program ?? "") && rest.includes("-n")) return []; // syntax check only
     const target = INTERPRETER.test(program ?? "") ? rest.find((word) => !word.startsWith("-")) : program;
     const path = target && resolve(cwd, expand(target));
     return path && known.has(path) ? [{ path, help: rest.includes("--help") }] : [];

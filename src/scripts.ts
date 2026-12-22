@@ -2,20 +2,22 @@ import {
   chmodSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { assertName, type Scope, scriptsDir } from "./paths";
+import { assertName, isHomeProject, type Scope, scriptsDir } from "./paths";
+import { moveUsage } from "./state";
 
 export type Script = { name: string; description: string; usage: string; scope: Scope; path: string };
 
 const MAX_DESCRIPTION = 200;
 const FILE_NAME = /^([a-z0-9][a-z0-9-]{0,63})\.(py|sh)$/;
-const HEADER = /^# ---\n([\s\S]*?)^# ---$/m;
+const HEADER = /^# ---\r?\n([\s\S]*?)^# ---$/m;
+const PLACEHOLDER = "describe what this does";
 
 const isSymlink = (path: string) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
 
 // A cloned repo could point its scripts folder anywhere; the user's own ~/.claude may be a dotfiles link.
 function safeDir(scope: Scope, cwd: string): string | null {
   const dir = scriptsDir(scope, cwd);
-  if (scope === "project" && dir !== scriptsDir("global", cwd) && (isSymlink(dir) || isSymlink(dirname(dir)))) return null;
+  if (scope === "project" && !isHomeProject(cwd) && (isSymlink(dir) || isSymlink(dirname(dir)))) return null;
   return dir;
 }
 
@@ -49,8 +51,8 @@ function readScope(scope: Scope, cwd: string): Script[] {
 }
 
 export function listScripts(cwd: string): Script[] {
-  const sameFolder = scriptsDir("project", cwd) === scriptsDir("global", cwd);
-  return [...readScope("project", cwd), ...(sameFolder ? [] : readScope("global", cwd))];
+  if (isHomeProject(cwd)) return readScope("global", cwd).map((script) => ({ ...script, scope: "project" }));
+  return [...readScope("project", cwd), ...readScope("global", cwd)];
 }
 
 export function activeScripts(cwd: string): Script[] {
@@ -67,7 +69,7 @@ export function findScript(cwd: string, name: string, scope?: Scope): Script {
 }
 
 const template = (name: string, lang: "py" | "sh") => {
-  const header = `# ---\n# name: ${name}\n# description: describe what this does\n# usage: ${name}.${lang} [--help]\n# ---\n`;
+  const header = `# ---\n# name: ${name}\n# description: ${PLACEHOLDER}\n# usage: ${name}.${lang} [--help]\n# ---\n`;
   return lang === "py"
     ? `#!/usr/bin/env python3\n${header}import argparse\n\nparser = argparse.ArgumentParser(description="describe what this does")\nargs = parser.parse_args()\n`
     : `#!/usr/bin/env bash\n${header}set -euo pipefail\n\nif [[ "\${1:-}" == "--help" ]]; then\n  echo "usage: ${name}.sh"\n  exit 0\nfi\n`;
@@ -95,7 +97,7 @@ export function checkScript(cwd: string, name: string): void {
   const { path } = findScript(cwd, name);
   const header = parseHeader(readFileSync(path, "utf8"));
   if (header.name !== name) throw new Error(`header name must be "${name}"`);
-  if (!header.description) throw new Error("header description is missing");
+  if (!header.description || header.description === PLACEHOLDER) throw new Error("header description is missing");
   // Parse only: running it here would bypass the permission prompt for the script itself.
   const parse = path.endsWith(".py")
     ? ["python3", "-I", "-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", path]
@@ -106,10 +108,11 @@ export function checkScript(cwd: string, name: string): void {
 
 export function promoteScript(cwd: string, name: string): string {
   const { path } = findScript(cwd, name, "project");
-  if (scriptsDir("project", cwd) === scriptsDir("global", cwd)) throw new Error("project and global folders are the same");
+  if (isHomeProject(cwd)) throw new Error("project and global folders are the same");
   const target = join(freeDir(cwd, name, "global"), basename(path));
   copyFileSync(path, target, constants.COPYFILE_EXCL);
   unlinkSync(path);
+  moveUsage(path, target);
   return target;
 }
 

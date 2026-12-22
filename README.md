@@ -4,7 +4,7 @@ A Claude Code plugin that turns repeated shell work into saved scripts, so Claud
 
 ## Requirements
 
-`bun` and `python3` on your PATH. No npm packages.
+`bun`, `python3` and `git` on your PATH. No npm packages.
 
 ## Install
 
