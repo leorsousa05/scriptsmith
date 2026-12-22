@@ -84,7 +84,9 @@ test("corrupt counts.json restarts", () => {
 });
 
 test("session context lists scripts and is capped", () => {
-  expect(sessionContext(cwd)).toBe("");
+  const empty = sessionContext(cwd);
+  expect(empty).toContain("likely come back with other values");
+  expect(empty).not.toContain("saved scripts");
   const path = createScript(cwd, "demo", "py", "project");
   expect(sessionContext(cwd)).toContain("demo");
   expect(sessionContext(cwd)).toContain("describe what this does");

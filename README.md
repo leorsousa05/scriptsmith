@@ -9,13 +9,16 @@ A Claude Code plugin that turns repeated shell work into saved scripts, so Claud
 ## Install
 
 ```bash
-claude --plugin-dir /path/to/scriptsmith
+git clone https://github.com/leorsousa05/scriptsmith
+claude --plugin-dir ./scriptsmith
 ```
+
+`--plugin-dir` loads the plugin for that session.
 
 ## How it works
 
 - After a shell command of the same shape succeeds 3 times in a project, Claude is told to save it as a script. It does not ask you first.
-- At session start Claude gets the list of saved scripts.
+- At session start Claude is told to script any task likely to come back with other values, and gets the list of saved scripts.
 - Project scripts: `<project>/.claude/scripts/`. Global scripts: `~/.claude/scripts/`. Counters: `~/.claude/scriptsmith/` (hashes and counts, no command text).
 
 ## Web page

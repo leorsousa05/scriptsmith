@@ -93,7 +93,7 @@ Matching is loose on purpose; Claude makes the final call. Repeated sequences sp
 
 ### Session start
 
-The hook adds the list of scripts (name, description, path), capped at about 8,000 characters, plus one line: use these before doing the work by hand.
+The hook adds the list of scripts (name, description, path), capped at about 8,000 characters, plus one line: use these before doing the work by hand. It also always adds a standing instruction: script a task that will likely come back with other values (added 2026-12-22, because shape matching alone misses tasks Claude writes differently each time).
 
 ### Skill
 

@@ -1,6 +1,6 @@
 ---
 name: scriptsmith
-description: Use when a Scriptsmith note says a command has repeated, when about to do a shell task that was done before, when a multi-step shell routine will run more than twice, or when the user asks about saved scripts or the scripts page.
+description: Use when a Scriptsmith note says a command has repeated, when about to do a shell task that was done before or is likely to be asked again with other values, when a multi-step shell routine will run more than twice, or when the user asks about saved scripts or the scripts page.
 ---
 
 # Scriptsmith
@@ -13,7 +13,7 @@ Run `scriptsmith list`. If a script does the job, read it, then run it.
 
 ## Saving a script
 
-Do this without asking the user, when the same task has repeated (also across several separate commands, which no hook detects).
+Do this without asking the user, when the same task has repeated (also across several separate commands, which no hook detects), or when it will likely come back with other values.
 
 1. `scriptsmith new <name>` (add `--sh` for bash). It prints the file path.
 2. Edit that file: fill in `description` and `usage` in the header, take the changing values as arguments, support `--help`.
