@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "bun build.ts",
+    "dev": "bun dev.ts",
     "typecheck": "tsc",
     "test": "bun test"
   },

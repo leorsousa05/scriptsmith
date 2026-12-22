@@ -1,5 +1,7 @@
 {
   "name": "scriptsmith",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "license": "MIT",
+  "author": { "name": "leorsousa05" },
   "description": "Turns repeated shell work into saved scripts Claude reuses, with a local web page to manage them."
 }

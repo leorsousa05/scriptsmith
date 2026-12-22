@@ -27,11 +27,11 @@ Scriptsmith is a [Claude Code](https://code.claude.com) plugin that turns repeat
 You need [Claude Code](https://code.claude.com), plus `bun`, `python3` and `git` on your `PATH`. There is nothing to install with npm: the web page ships built.
 
 ```bash
-git clone https://github.com/leorsousa05/scriptsmith
-claude --plugin-dir ./scriptsmith
+claude plugin marketplace add leorsousa05/scriptsmith
+claude plugin install scriptsmith@scriptsmith
 ```
 
-`--plugin-dir` loads the plugin for that session only. Then work as usual.
+Or try it for one session only, with `git clone https://github.com/leorsousa05/scriptsmith` and `claude --plugin-dir ./scriptsmith`. Then work as usual.
 
 > [!TIP]
 > Saving a script is fully automatic in auto mode. Claude Code protects the `.claude/` folder, so other permission modes ask you before the file is written.
@@ -40,6 +40,7 @@ claude --plugin-dir ./scriptsmith
 
 - **At session start**, Claude is asked to script any task likely to come back with other values, and gets the list of scripts already saved.
 - **After each shell command**, a hook counts its shape, ignoring the values. When the same shape succeeds 3 times in a project, Claude is told to save it as a script.
+- **When a saved script fails**, it is marked on the web page until a run succeeds.
 - **A skill** tells Claude how to write it: one file, a short header, arguments instead of fixed values, `--help`, and a comment above each step.
 
 ```python
@@ -66,7 +67,7 @@ Claude runs scripts by their path, so permission prompts always show the real sc
 
 ## Web page
 
-Ask Claude to open the scripts page, or start it yourself from inside your project:
+Run `/scriptsmith:ui`, ask Claude to open the scripts page, or start it yourself from inside your project:
 
 ```bash
 /path/to/scriptsmith/bin/scriptsmith ui
@@ -74,7 +75,7 @@ Ask Claude to open the scripts page, or start it yourself from inside your proje
 
 Open the printed link. It is a dashboard with a sidebar, in light and dark:
 
-- **Overview**: totals, runs per script, what ran last, and which scripts never ran or have no steps marked.
+- **Overview**: totals, runs per script, what ran last, and which scripts failed last time, never ran or have no steps marked.
 - **Scripts**: every script in a table you can search, filter by scope and sort.
 - **A script**: its workflow as connected steps, built from the `# step[...]` and `# stop:` comments, with the code below. Select a step to see its lines. Here you can edit the description, delete the script, or move a project script to global.
 
@@ -87,7 +88,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | Command | What it does |
 | --- | --- |
 | `scriptsmith new <name> [--sh] [--global]` | Create a script from the template |
-| `scriptsmith check <name>` | Check the header, syntax and step comments without running it |
+| `scriptsmith check <name>` | Check the header, syntax and step comments without running it; warn about likely secrets |
 | `scriptsmith list` | List project and global scripts |
 | `scriptsmith promote <name>` | Move a project script to global |
 | `scriptsmith ui` | Serve the web page |
@@ -95,9 +96,11 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 ## Limits
 
 - Claude decides what is worth saving. It may script something you only needed once, or skip something you wanted. Use the web page to clean up.
-- Only successful shell commands are counted. Repeated file edits and reads are not detected.
+- Only successful shell commands count towards a repeat. Repeated file edits and reads are not detected.
 - Matching looks at the shape of one command, so it can miss a repeat or flag an unrelated one.
 - Tested on Linux only.
+- The secret warning knows common token shapes. It is a reminder, not a scanner.
+- A failed command marks every saved script it ran.
 
 > [!WARNING]
 > Scripts that come with a cloned repository are listed to Claude, including their descriptions. Review them like any other code.
@@ -108,7 +111,8 @@ The page is React, TypeScript and Tailwind in `web/src`. Its build in `web/dist`
 
 ```bash
 bun install
-bun run build      # after any change under web/
+bun run dev        # page with sample scripts, rebuilt on change
+bun run build      # before committing a change under web/
 bun run typecheck
 bun test
 ```

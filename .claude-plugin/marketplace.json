@@ -1,0 +1,14 @@
+{
+  "name": "scriptsmith",
+  "description": "Scriptsmith: repeated shell work becomes saved scripts",
+  "owner": {
+    "name": "leorsousa05"
+  },
+  "plugins": [
+    {
+      "name": "scriptsmith",
+      "source": "./",
+      "description": "Turns repeated shell work into saved scripts Claude reuses, with a local web page to manage them."
+    }
+  ]
+}
