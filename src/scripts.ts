@@ -3,7 +3,8 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { assertName, isHomeProject, type Scope, scriptsDir } from "./paths";
-import { moveUsage } from "./state";
+import { findSecrets } from "./secrets";
+import { forgetUsage, moveUsage } from "./state";
 import { parseSteps } from "./steps";
 
 export type Script = { name: string; description: string; usage: string; scope: Scope; path: string };
@@ -90,13 +91,14 @@ export function createScript(cwd: string, name: string, lang: "py" | "sh", scope
   assertName(name);
   const path = join(freeDir(cwd, name, scope), `${name}.${lang}`);
   writeFileSync(path, template(name, lang), { flag: "wx" });
+  forgetUsage(path); // one removed by hand may have left counts behind
   chmodSync(path, 0o755);
   return path;
 }
 
-export function checkScript(cwd: string, name: string): void {
-  const { path } = findScript(cwd, name);
-  const header = parseHeader(readFileSync(path, "utf8"));
+function checkFile(path: string, name: string): string[] {
+  const code = readFileSync(path, "utf8");
+  const header = parseHeader(code);
   if (header.name !== name) throw new Error(`header name must be "${name}"`);
   if (!header.description || header.description === PLACEHOLDER) throw new Error("header description is missing");
   // Parse only: running it here would bypass the permission prompt for the script itself.
@@ -105,9 +107,22 @@ export function checkScript(cwd: string, name: string): void {
     : ["bash", "-n", path];
   const result = Bun.spawnSync(parse, { stderr: "pipe" });
   if (!result.success) throw new Error(`syntax error:\n${result.stderr.toString()}`);
-  if (!parseSteps(readFileSync(path, "utf8")).length) {
-    throw new Error('no step markers: add "# step[read]: Title" above each block');
-  }
+  if (!parseSteps(code).length) throw new Error('no step markers: add "# step[read]: Title" above each block');
+  return findSecrets(code).map((line) => `${path}: line ${line} looks like a secret; read it from an environment variable`);
+}
+
+/** Checks every script of this name, project and global. Returns warnings. */
+export function checkScript(cwd: string, name: string): string[] {
+  const scopes = [...new Set(listScripts(cwd).filter((s) => s.name === name).map((s) => s.scope))];
+  if (!scopes.length) findScript(cwd, name); // throws the usual message
+  return scopes.flatMap((scope) => {
+    const { path } = findScript(cwd, name, scope);
+    try {
+      return checkFile(path, name);
+    } catch (error) {
+      throw new Error(`${path}: ${(error as Error).message}`);
+    }
+  });
 }
 
 export function promoteScript(cwd: string, name: string): string {
@@ -121,7 +136,9 @@ export function promoteScript(cwd: string, name: string): string {
 }
 
 export function deleteScript(cwd: string, name: string, scope: Scope): void {
-  unlinkSync(findScript(cwd, name, scope).path);
+  const { path } = findScript(cwd, name, scope);
+  unlinkSync(path);
+  forgetUsage(path);
 }
 
 export function setDescription(cwd: string, name: string, scope: Scope, text: string): void {

@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { useState } from "react";
 import { Empty, PageHeader, Panel, ScriptLink } from "../components/ui.tsx";
 import { SCOPES, type ScriptItem, ago, keyOf } from "../lib/api.ts";
 
 type SortKey = "name" | "steps" | "count" | "lastRun";
+export type Filters = { query: string; scope: string; sort: { by: SortKey; down: boolean } };
+export const NO_FILTERS: Filters = { query: "", scope: "", sort: { by: "count", down: true } };
 const COLUMNS: [SortKey | null, string, string][] = [
   ["name", "Name", "text-left"],
   [null, "Scope", "text-left"],
@@ -12,10 +13,10 @@ const COLUMNS: [SortKey | null, string, string][] = [
   ["lastRun", "Last run", "text-left"],
 ];
 
-export function Scripts({ scripts }: { scripts: ScriptItem[] }) {
-  const [query, setQuery] = useState("");
-  const [scope, setScope] = useState("");
-  const [sort, setSort] = useState<{ by: SortKey; down: boolean }>({ by: "count", down: true });
+type Props = { scripts: ScriptItem[]; filters: Filters; onFilters: (filters: Filters) => void };
+
+export function Scripts({ scripts, filters, onFilters }: Props) {
+  const { query, scope, sort } = filters;
 
   const compare = (a: ScriptItem, b: ScriptItem) => {
     const left = a[sort.by] ?? "";
@@ -35,12 +36,12 @@ export function Scripts({ scripts }: { scripts: ScriptItem[] }) {
           <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
             <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-line px-2.5 focus-within:border-accent sm:max-w-xs">
               <Search size={14} className="text-mute" aria-hidden />
-              <input type="search" name="q" autoComplete="off" spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)}
+              <input type="search" name="q" autoComplete="off" spellCheck={false} value={query} onChange={(event) => onFilters({ ...filters, query: event.target.value })}
                 placeholder="Search by name or description…" aria-label="Search scripts" className="min-w-0 flex-1 bg-transparent outline-none" />
             </label>
             <div role="group" aria-label="Scope" className="flex rounded-md border border-line p-0.5">
               {[["", "All"], ...Object.entries(SCOPES)].map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={scope === value} onClick={() => setScope(value)}
+                <button key={value} type="button" aria-pressed={scope === value} onClick={() => onFilters({ ...filters, scope: value })}
                   className="rounded px-2.5 py-1 text-mute aria-pressed:bg-ink aria-pressed:text-panel">
                   {label}
                 </button>
@@ -56,7 +57,7 @@ export function Scripts({ scripts }: { scripts: ScriptItem[] }) {
                     <th key={label} scope="col" className={`px-4 py-2 font-medium ${align}`}
                       aria-sort={key === sort.by ? (sort.down ? "descending" : "ascending") : undefined}>
                       {key ? (
-                        <button type="button" className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort({ by: key, down: sort.by === key ? !sort.down : key !== "name" })}>
+                        <button type="button" className="inline-flex items-center gap-1 hover:text-ink" onClick={() => onFilters({ ...filters, sort: { by: key, down: sort.by === key ? !sort.down : key !== "name" } })}>
                           {label}
                           {sort.by === key && (sort.down ? <ArrowDown size={12} aria-hidden /> : <ArrowUp size={12} aria-hidden />)}
                         </button>
@@ -70,6 +71,7 @@ export function Scripts({ scripts }: { scripts: ScriptItem[] }) {
                   <tr key={keyOf(script)} className="hover:bg-sunken">
                     <td className="max-w-md px-4 py-2.5">
                       <ScriptLink script={script} className="font-semibold" />
+                      {script.broken && <span className="ml-2 text-xs text-danger">Last run failed</span>}
                       <p className="truncate text-xs text-mute">{script.description || "No description"}</p>
                     </td>
                     <td className="px-4 py-2.5"><span className="rounded-full border border-line px-2 py-0.5 text-xs whitespace-nowrap">{SCOPES[script.scope]}</span></td>

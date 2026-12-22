@@ -35,8 +35,9 @@ export function Sidebar({ scripts, page, active, theme, onTheme }: Props) {
                 {group.map((script) => (
                   <li key={script.name}>
                     <a href={hrefOf(script)} translate="no" className={`${item} font-mono text-xs break-all`} aria-current={active === keyOf(script) ? "page" : undefined}>
-                      <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${script.count ? "bg-emerald-400" : "bg-slate-600"}`} />
+                      <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${script.broken ? "bg-red-400" : script.count ? "bg-emerald-400" : "bg-slate-600"}`} />
                       {script.name}
+                      {script.broken && <span className="sr-only">, last run failed</span>}
                     </a>
                   </li>
                 ))}

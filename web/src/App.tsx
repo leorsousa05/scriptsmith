@@ -5,7 +5,7 @@ import { type ScriptItem, call, keyOf } from "./lib/api.ts";
 import { replaceRoute, useRoute, useTheme } from "./lib/hooks.ts";
 import { Overview } from "./pages/Overview.tsx";
 import { ScriptPage } from "./pages/ScriptPage.tsx";
-import { Scripts } from "./pages/Scripts.tsx";
+import { NO_FILTERS, Scripts } from "./pages/Scripts.tsx";
 
 type Notice = { text: string; error?: boolean } | null;
 
@@ -14,6 +14,7 @@ export function App() {
   const [theme, toggleTheme] = useTheme();
   const [scripts, setScripts] = useState<ScriptItem[] | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  const [filters, setFilters] = useState(NO_FILTERS);
 
   const busy = useRef(false); // a double click must not send a change twice
   const report = useCallback((error: Error) => setNotice({ text: error.message, error: true }), []);
@@ -50,7 +51,7 @@ export function App() {
     if (route.page === "overview") return <Overview scripts={scripts} />;
     if (route.page === "script" && script) return <ScriptPage script={script} node={route.node} onChange={change} onError={report} />;
     // Also where a link to a deleted or renamed script lands.
-    return <Scripts scripts={scripts} />;
+    return <Scripts scripts={scripts} filters={filters} onFilters={setFilters} />;
   }
 
   return (

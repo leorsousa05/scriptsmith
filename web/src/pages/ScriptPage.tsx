@@ -5,6 +5,7 @@ import { KINDS, Workflow } from "../components/Workflow.tsx";
 import { Button, Empty, PageHeader, Panel } from "../components/ui.tsx";
 import { type Detail, SCOPES, type ScriptItem, type Step, ago, call, keyOf, plural } from "../lib/api.ts";
 import { replaceRoute } from "../lib/hooks.ts";
+import { pick } from "../lib/route.ts";
 
 type Props = {
   script: ScriptItem;
@@ -15,15 +16,6 @@ type Props = {
 };
 
 const WHOLE: Step = { kind: "process", title: "Whole script", note: "No steps marked", start: 1, end: 0, stops: [] };
-
-// What the selected node ("2", or "2.0" for a failure) stands for.
-function pick(steps: Step[], node: string) {
-  const [i, j] = node.split(".").map(Number);
-  const step = steps[i] ?? steps[0];
-  const stop = j === undefined ? undefined : steps[i]?.stops[j];
-  if (stop) return { id: node, kind: "stop" as const, title: "Stop", note: stop.reason, from: stop.line, to: stop.line };
-  return { id: steps[i] ? `${i}` : "0", kind: step.kind, title: step.title, note: step.note, from: step.start, to: step.end };
-}
 
 export function ScriptPage({ script, node, onChange, onError }: Props) {
   const key = keyOf(script);
@@ -66,7 +58,7 @@ export function ScriptPage({ script, node, onChange, onError }: Props) {
     <div className="flex flex-col lg:h-full">
       <PageHeader title={<span translate="no" className="font-mono">{script.name}</span>} above={<a href="#scripts" className="text-xs text-mute hover:text-accent">Scripts /</a>}>
         <p className="mr-auto flex flex-wrap gap-1.5 text-xs">
-          {[SCOPES[script.scope], marked ? plural(steps.length, "step") : "No steps marked", plural(script.count, "run"), script.lastRun ? `Last run ${ago(script.lastRun)}` : "Never run"].map((fact) => (
+          {[SCOPES[script.scope], marked ? plural(steps.length, "step") : "No steps marked", plural(script.count, "run"), script.lastRun ? `Last run ${ago(script.lastRun)}` : script.broken ? "No successful run" : "Never run", ...(script.broken ? ["Last run failed"] : [])].map((fact) => (
             <span key={fact} className="rounded-full border border-line px-2 py-0.5">{fact}</span>
           ))}
         </p>
@@ -123,6 +115,7 @@ export function ScriptPage({ script, node, onChange, onError }: Props) {
               </div>
             </form>
             <dl className="space-y-2 text-xs">
+              <div><dt className="text-mute">Failed runs</dt><dd className="tabular-nums">{script.failures}</dd></div>
               <div><dt className="text-mute">Usage</dt><dd className="font-mono break-all">{script.usage || "Not given"}</dd></div>
               <div><dt className="text-mute">File</dt><dd translate="no" className="font-mono break-all">{script.path}</dd></div>
             </dl>

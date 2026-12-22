@@ -17,7 +17,7 @@ Do this without asking the user, when the same task has repeated (also across se
 
 1. `scriptsmith new <name>` (add `--sh` for bash). It prints the file path.
 2. Edit that file: fill in `description` and `usage` in the header, take the changing values as arguments, support `--help`, and mark every block with a step comment (below).
-3. `scriptsmith check <name>`, which reads the script without running it.
+3. `scriptsmith check <name>`, which reads the script without running it. Fix any secret it warns about.
 4. Run `python3 <path> --help`, then run it for the real task with `python3 <path> <args>` (`bash <path>` for shell).
 5. Tell the user in one line what you saved and where.
 
@@ -51,6 +51,10 @@ The web page draws the script as a workflow from these, so `check` fails without
 - A step runs from its comment to the next one, so put them in the order the script does the work.
 - `# stop: <reason>` on the line above a place where the script gives up.
 - When you change a script that has none, or the user asks, add them.
+
+## When a saved script fails
+
+Fix it, run `scriptsmith check <name>`, then run it again. The web page marks it until a run succeeds.
 
 ## Rules
 

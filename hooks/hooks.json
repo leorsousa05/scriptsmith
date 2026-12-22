@@ -3,6 +3,12 @@
     "SessionStart": [
       { "hooks": [{ "type": "command", "command": "bun --config=/dev/null --no-env-file \"${CLAUDE_PLUGIN_ROOT}/src/hooks/session-start.ts\"" }] }
     ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "bun --config=/dev/null --no-env-file \"${CLAUDE_PLUGIN_ROOT}/src/hooks/post-tool-use.ts\"" }]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Bash",

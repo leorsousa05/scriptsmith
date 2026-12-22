@@ -17,7 +17,7 @@ try {
   if (command === "new") {
     console.log(createScript(cwd, name, rest.includes("--sh") ? "sh" : "py", rest.includes("--global") ? "global" : "project"));
   } else if (command === "check") {
-    checkScript(cwd, name);
+    for (const warning of checkScript(cwd, name)) console.error(`warning: ${warning}`);
     console.log("ok");
   } else if (command === "list") {
     for (const s of listScripts(cwd)) console.log(`${s.name}  [${s.scope}]  ${s.description}  ${s.path}`);

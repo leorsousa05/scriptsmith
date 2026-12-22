@@ -50,9 +50,19 @@ function withoutRedirects(words: Word[]): Word[] {
   return kept;
 }
 
+const GIT_VALUE_OPTIONS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace"]);
+
+/** `git -C dir status` reads as `git status`. */
+function withoutGitOptions(args: Word[]): Word[] {
+  let i = 0;
+  while (args[i]?.text.startsWith("-")) i += GIT_VALUE_OPTIONS.has(args[i].text) ? 2 : 1;
+  return args.slice(i);
+}
+
 function normalize(words: Word[]) {
-  const [program, ...rest] = withoutRedirects(core(words));
+  const [program, ...given] = withoutRedirects(core(words));
   if (!program) return null;
+  const rest = program.text === "git" ? withoutGitOptions(given) : given;
   const sub = rest[0] && !rest[0].quoted && /^[a-z][a-z-]*$/.test(rest[0].text) ? rest[0].text : "";
   if (TRIVIAL.has(program.text) || (program.text === "git" && TRIVIAL_GIT.has(sub))) return null;
 

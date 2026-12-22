@@ -31,13 +31,27 @@ export function recordRepeat(root: string, signature: string): boolean {
   return counts[key] === THRESHOLD;
 }
 
-type Usage = { count: number; lastRun: string | null };
+type Usage = { count: number; lastRun: string | null; failures: number; broken: boolean };
+const UNUSED: Usage = { count: 0, lastRun: null, failures: 0, broken: false };
 
-export const usage = (path: string): Usage => read<Usage>("usage.json")[path] ?? { count: 0, lastRun: null };
+export const usage = (path: string): Usage => ({ ...UNUSED, ...read<Usage>("usage.json")[path] });
 
-export function recordUse(path: string): void {
+function update(path: string, change: (old: Usage) => Partial<Usage>): void {
   const all = read<Usage>("usage.json");
-  all[path] = { count: (all[path]?.count ?? 0) + 1, lastRun: new Date().toISOString() };
+  const old = { ...UNUSED, ...all[path] };
+  all[path] = { ...old, ...change(old) };
+  write("usage.json", all);
+}
+
+export const recordUse = (path: string) =>
+  update(path, (old) => ({ count: old.count + 1, lastRun: new Date().toISOString(), broken: false }));
+
+export const recordFailure = (path: string) => update(path, (old) => ({ failures: old.failures + 1, broken: true }));
+
+export function forgetUsage(path: string): void {
+  const all = read<Usage>("usage.json");
+  if (!all[path]) return;
+  delete all[path];
   write("usage.json", all);
 }
 

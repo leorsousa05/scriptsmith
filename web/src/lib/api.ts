@@ -2,7 +2,7 @@ import type { Script } from "../../../src/scripts.ts";
 import type { Step } from "../../../src/steps.ts";
 
 export type { Step };
-export type ScriptItem = Script & { count: number; lastRun: string | null; steps: number };
+export type ScriptItem = Script & { count: number; lastRun: string | null; failures: number; broken: boolean; steps: number };
 export type Detail = { code: string; steps: Step[] };
 
 export const SCOPES = { project: "This project", global: "All projects" } as const;

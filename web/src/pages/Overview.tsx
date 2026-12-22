@@ -67,8 +67,8 @@ export function Overview({ scripts }: { scripts: ScriptItem[] }) {
         <Panel title="Needs attention" className="lg:col-span-3">
           <Rows
             rows={scripts
-              .filter((script) => !script.count || !script.steps)
-              .map((script) => [script, [!script.count && "Never run", !script.steps && "No steps marked"].filter(Boolean).join(". ")])}
+              .filter((script) => script.broken || !script.count || !script.steps)
+              .map((script) => [script, [script.broken && "Last run failed", !script.count && !script.broken && "Never run", !script.steps && "No steps marked"].filter(Boolean).join(". ")])}
             empty={scripts.length ? "Every script has run and has steps." : "No scripts yet. Claude saves one when a task is likely to come back."}
           />
         </Panel>
