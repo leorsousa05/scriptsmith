@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onBash, onBashFailure } from "../src/hooks/post-tool-use";
 import { checkScript, createScript, deleteScript, setDescription } from "../src/scripts";
+import { findSecrets } from "../src/secrets";
 import { signature } from "../src/signature";
 import { recordUse, usage } from "../src/state";
 
@@ -69,4 +70,13 @@ test("a failed run marks the script until it succeeds", () => {
   expect([usage(path).failures, usage(path).broken, usage(path).count]).toEqual([1, false, 1]);
   onBashFailure("bash .claude/scripts/a.sh --help", cwd);
   expect(usage(path).broken).toBe(false);
+});
+
+test("unquoted shell secrets are flagged, references, paths and python code are not", () => {
+  const shell = ["export API_TOKEN=abc123def456", "DB_PASSWORD=hunter2hunter2 ./run.sh"];
+  for (const line of shell) expect([line, findSecrets(line, true)]).toEqual([line, [1]]);
+  for (const line of ["TOKEN=$OTHER_TOKEN", "TOKEN=$(cat t)", "TOKEN_FILE=/etc/app/token", "SECRET=~/.secret-file"]) {
+    expect([line, findSecrets(line, true)]).toEqual([line, []]);
+  }
+  expect(findSecrets("api_key = load_key_from_env()", false)).toEqual([]);
 });

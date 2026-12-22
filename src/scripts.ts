@@ -108,7 +108,7 @@ function checkFile(path: string, name: string): string[] {
   const result = Bun.spawnSync(parse, { stderr: "pipe" });
   if (!result.success) throw new Error(`syntax error:\n${result.stderr.toString()}`);
   if (!parseSteps(code).length) throw new Error('no step markers: add "# step[read]: Title" above each block');
-  return findSecrets(code).map((line) => `${path}: line ${line} looks like a secret; read it from an environment variable`);
+  return findSecrets(code, path.endsWith(".sh")).map((line) => `${path}: line ${line} looks like a secret; read it from an environment variable`);
 }
 
 /** Checks every script of this name, project and global. Returns warnings. */
