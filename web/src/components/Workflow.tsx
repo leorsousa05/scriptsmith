@@ -1,6 +1,6 @@
-import { Background, Controls, type Edge, Handle, MarkerType, MiniMap, type Node, type NodeProps, Position, ReactFlow } from "@xyflow/react";
+import { Background, Controls, type Edge, Handle, MarkerType, MiniMap, type Node, type NodeProps, Position, ReactFlow, type ReactFlowInstance } from "@xyflow/react";
 import { ArrowDownToLine, FileText, type LucideIcon, Sigma, Table2, X } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { Step } from "../lib/api.ts";
 
 export const KINDS = {
@@ -15,6 +15,7 @@ type Kind = keyof typeof KINDS;
 type StepNode = Node<{ kind: Kind; title: string; note: string }, "step">;
 
 const PITCH = 210;
+const FIT = { minZoom: 0.85, maxZoom: 1.2, padding: 0.15 };
 
 // An n8n-style square tile. Steps are labelled above, so failure lines drop without crossing text.
 function Tile({ data, selected }: NodeProps<StepNode>) {
@@ -59,6 +60,13 @@ function graph(steps: Step[], selected: string) {
 
 export function Workflow({ steps, selected, onSelect }: { steps: Step[]; selected: string; onSelect: (id: string) => void }) {
   const { nodes, edges } = useMemo(() => graph(steps, selected), [steps, selected]);
+  const box = useRef<HTMLDivElement>(null);
+  // Too wide to read all at once: start at the selected step, not in the middle.
+  const start = (flow: ReactFlowInstance<StepNode>) => {
+    const node = nodes.find((item) => item.id === selected);
+    if (!node || !box.current || steps.length * PITCH * FIT.minZoom <= box.current.clientWidth) flow.fitView(FIT);
+    else flow.setViewport({ x: 24 - node.position.x * FIT.minZoom, y: 40, zoom: FIT.minZoom });
+  };
   // React Flow focuses its own node wrapper, so Enter and Space are read here.
   const onKeyDown = (event: React.KeyboardEvent) => {
     const id = (event.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id;
@@ -67,7 +75,9 @@ export function Workflow({ steps, selected, onSelect }: { steps: Step[]; selecte
     onSelect(id);
   };
   return (
+    <div ref={box} className="h-full">
     <ReactFlow
+      onInit={start}
       onKeyDown={onKeyDown}
       nodes={nodes}
       edges={edges}
@@ -76,9 +86,7 @@ export function Workflow({ steps, selected, onSelect }: { steps: Step[]; selecte
       nodesDraggable={false}
       nodesConnectable={false}
       edgesFocusable={false}
-      fitView
-      // A long workflow starts readable and is panned, not shrunk.
-      fitViewOptions={{ minZoom: 0.85, maxZoom: 1.2, padding: 0.15 }}
+      fitViewOptions={FIT}
       minZoom={0.3}
       maxZoom={2}
     >
@@ -86,5 +94,6 @@ export function Workflow({ steps, selected, onSelect }: { steps: Step[]; selecte
       <Controls showInteractive={false} />
       {nodes.length > 8 && <MiniMap pannable zoomable nodeColor={(node) => KINDS[(node as StepNode).data.kind].color} />}
     </ReactFlow>
+    </div>
   );
 }

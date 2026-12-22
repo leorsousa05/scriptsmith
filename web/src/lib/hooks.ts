@@ -6,6 +6,7 @@ const ROUTE = /^#(overview|scripts|script\/(project|global)\/([^/]+)(?:\/([\d.]+
 
 // Other hashes, such as the skip link, are not routes.
 function parse(hash: string): Route | null {
+  if (!hash) return { page: "overview" }; // Back to the address first opened
   const match = ROUTE.exec(hash);
   if (!match) return null;
   const [, path, scope, name, node = "0"] = match;

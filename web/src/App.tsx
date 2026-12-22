@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { Empty } from "./components/ui.tsx";
 import { type ScriptItem, call, keyOf } from "./lib/api.ts";
@@ -15,6 +15,7 @@ export function App() {
   const [scripts, setScripts] = useState<ScriptItem[] | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
+  const busy = useRef(false); // a double click must not send a change twice
   const report = useCallback((error: Error) => setNotice({ text: error.message, error: true }), []);
   const load = useCallback(async () => setScripts(await call<ScriptItem[]>("/api/scripts")), []);
 
@@ -26,6 +27,8 @@ export function App() {
   }, [where, load, report]);
 
   const change = useCallback(async (work: () => Promise<string>, message: string) => {
+    if (busy.current) return;
+    busy.current = true;
     try {
       const hash = await work();
       await load();
@@ -35,6 +38,8 @@ export function App() {
       // The file may be gone or changed outside the page, so refresh what is listed.
       await load().catch(() => {});
       report(error as Error);
+    } finally {
+      busy.current = false;
     }
   }, [load, report]);
 
@@ -53,7 +58,7 @@ export function App() {
       <a href="#main" className="sr-only z-20 rounded bg-panel px-3 py-1.5 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">Skip to content</a>
       <Sidebar scripts={scripts ?? []} page={route.page} active={route.page === "script" ? route.key : undefined} theme={theme} onTheme={toggleTheme} />
       <main id="main" tabIndex={-1} className="relative min-w-0 flex-1 md:overflow-auto">
-        <p role="status" className={notice ? `absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md border bg-panel px-3 py-1.5 shadow-lg ${notice.error ? "border-danger text-danger" : "border-line"}` : "sr-only"}>
+        <p role="status" className={notice ? `fixed top-3 left-1/2 z-10 -translate-x-1/2 rounded-md border bg-panel px-3 py-1.5 shadow-lg ${notice.error ? "border-danger text-danger" : "border-line"}` : "sr-only"}>
           {notice?.text}
         </p>
         {page()}

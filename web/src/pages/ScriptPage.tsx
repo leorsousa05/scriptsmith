@@ -30,20 +30,32 @@ export function ScriptPage({ script, node, onChange, onError }: Props) {
   const [loaded, setLoaded] = useState<(Detail & { key: string }) | null>(null);
   const [description, setDescription] = useState(script.description);
 
+  const [failed, setFailed] = useState("");
+
+  // Only a real change resets the field: list reloads must not wipe what is being typed.
+  useEffect(() => setDescription(script.description), [key, script.description]);
+
   // The list object is new after every change, which reloads the code as well.
   useEffect(() => {
     let stale = false; // a slower answer for an earlier script must not win
     call<Detail>(`/api/scripts/${key}`).then(
-      (detail) => !stale && setLoaded({ ...detail, key }),
-      (error) => !stale && onError(error),
+      (detail) => {
+        if (stale) return;
+        setLoaded({ ...detail, key });
+        setFailed("");
+      },
+      (error) => {
+        if (stale) return;
+        setFailed(key);
+        onError(error);
+      },
     );
-    setDescription(script.description);
     return () => {
       stale = true;
     };
   }, [script, key, onError]);
 
-  if (loaded?.key !== key) return <Empty>Loading…</Empty>;
+  if (loaded?.key !== key) return <Empty>{failed === key ? "This script could not be opened." : "Loading…"}</Empty>;
 
   const marked = loaded.steps.length > 0;
   const steps = marked ? loaded.steps : [WHOLE];
