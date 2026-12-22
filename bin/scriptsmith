@@ -1,0 +1,35 @@
+#!/usr/bin/env -S bun --config=/dev/null --no-env-file
+import { checkScript, createScript, listScripts, promoteScript } from "../src/scripts";
+import { startUi } from "../src/server";
+
+const USAGE = `usage: scriptsmith <command>
+  new <name> [--sh] [--global]   create a script from the template
+  check <name>                   validate header and syntax (does not run it)
+  list                           show project and global scripts
+  promote <name>                 move a project script to global
+  ui                             serve the web page until stopped`;
+
+const [command, ...rest] = process.argv.slice(2);
+const name = rest.find((arg) => !arg.startsWith("--")) ?? "";
+const cwd = process.cwd();
+
+try {
+  if (command === "new") {
+    console.log(createScript(cwd, name, rest.includes("--sh") ? "sh" : "py", rest.includes("--global") ? "global" : "project"));
+  } else if (command === "check") {
+    checkScript(cwd, name);
+    console.log("ok");
+  } else if (command === "list") {
+    for (const s of listScripts(cwd)) console.log(`${s.name}  [${s.scope}]  ${s.description}  ${s.path}`);
+  } else if (command === "promote") {
+    console.log(promoteScript(cwd, name));
+  } else if (command === "ui") {
+    console.log(startUi(cwd).url);
+  } else {
+    console.error(USAGE);
+    process.exit(2);
+  }
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
+}

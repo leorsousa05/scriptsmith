@@ -1,0 +1,132 @@
+import {
+  chmodSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync,
+} from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { assertName, type Scope, scriptsDir } from "./paths";
+
+export type Script = { name: string; description: string; usage: string; scope: Scope; path: string };
+
+const MAX_DESCRIPTION = 200;
+const FILE_NAME = /^([a-z0-9][a-z0-9-]{0,63})\.(py|sh)$/;
+const HEADER = /^# ---\n([\s\S]*?)^# ---$/m;
+
+const isSymlink = (path: string) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+
+// A cloned repo could point its scripts folder anywhere; the user's own ~/.claude may be a dotfiles link.
+function safeDir(scope: Scope, cwd: string): string | null {
+  const dir = scriptsDir(scope, cwd);
+  if (scope === "project" && dir !== scriptsDir("global", cwd) && (isSymlink(dir) || isSymlink(dirname(dir)))) return null;
+  return dir;
+}
+
+function parseHeader(text: string): Record<string, string> {
+  const block = HEADER.exec(text)?.[1] ?? "";
+  return Object.fromEntries([...block.matchAll(/^# (\w+):[ \t]*(.*)$/gm)].map((m) => [m[1], m[2].trim()]));
+}
+
+function readScope(scope: Scope, cwd: string): Script[] {
+  const dir = safeDir(scope, cwd);
+  if (!dir || !lstatSync(dir, { throwIfNoEntry: false })) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && FILE_NAME.test(entry.name))
+    .flatMap((entry) => {
+      const path = join(dir, entry.name);
+      let header: Record<string, string>;
+      try {
+        header = parseHeader(readFileSync(path, "utf8"));
+      } catch {
+        return []; // one unreadable file must not hide the rest
+      }
+      return {
+        name: FILE_NAME.exec(entry.name)![1],
+        description: (header.description ?? "").slice(0, MAX_DESCRIPTION),
+        usage: (header.usage ?? "").slice(0, MAX_DESCRIPTION),
+        scope,
+        path,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function listScripts(cwd: string): Script[] {
+  const sameFolder = scriptsDir("project", cwd) === scriptsDir("global", cwd);
+  return [...readScope("project", cwd), ...(sameFolder ? [] : readScope("global", cwd))];
+}
+
+export function activeScripts(cwd: string): Script[] {
+  const all = listScripts(cwd);
+  return all.filter((script, i) => all.findIndex((other) => other.name === script.name) === i);
+}
+
+export function findScript(cwd: string, name: string, scope?: Scope): Script {
+  assertName(name);
+  const [found, twin] = listScripts(cwd).filter((s) => s.name === name && (!scope || s.scope === scope));
+  if (!found) throw new Error(`no script named "${name}"`);
+  if (twin?.scope === found.scope) throw new Error(`two files are named "${name}"; rename one of them`);
+  return found;
+}
+
+const template = (name: string, lang: "py" | "sh") => {
+  const header = `# ---\n# name: ${name}\n# description: describe what this does\n# usage: ${name}.${lang} [--help]\n# ---\n`;
+  return lang === "py"
+    ? `#!/usr/bin/env python3\n${header}import argparse\n\nparser = argparse.ArgumentParser(description="describe what this does")\nargs = parser.parse_args()\n`
+    : `#!/usr/bin/env bash\n${header}set -euo pipefail\n\nif [[ "\${1:-}" == "--help" ]]; then\n  echo "usage: ${name}.sh"\n  exit 0\nfi\n`;
+};
+
+function freeDir(cwd: string, name: string, scope: Scope): string {
+  const dir = safeDir(scope, cwd);
+  if (!dir) throw new Error("project scripts folder is a symlink");
+  for (const ext of ["py", "sh"]) {
+    if (lstatSync(join(dir, `${name}.${ext}`), { throwIfNoEntry: false })) throw new Error(`"${name}" already exists`);
+  }
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function createScript(cwd: string, name: string, lang: "py" | "sh", scope: Scope): string {
+  assertName(name);
+  const path = join(freeDir(cwd, name, scope), `${name}.${lang}`);
+  writeFileSync(path, template(name, lang), { flag: "wx" });
+  chmodSync(path, 0o755);
+  return path;
+}
+
+export function checkScript(cwd: string, name: string): void {
+  const { path } = findScript(cwd, name);
+  const header = parseHeader(readFileSync(path, "utf8"));
+  if (header.name !== name) throw new Error(`header name must be "${name}"`);
+  if (!header.description) throw new Error("header description is missing");
+  // Parse only: running it here would bypass the permission prompt for the script itself.
+  const parse = path.endsWith(".py")
+    ? ["python3", "-I", "-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", path]
+    : ["bash", "-n", path];
+  const result = Bun.spawnSync(parse, { stderr: "pipe" });
+  if (!result.success) throw new Error(`syntax error:\n${result.stderr.toString()}`);
+}
+
+export function promoteScript(cwd: string, name: string): string {
+  const { path } = findScript(cwd, name, "project");
+  if (scriptsDir("project", cwd) === scriptsDir("global", cwd)) throw new Error("project and global folders are the same");
+  const target = join(freeDir(cwd, name, "global"), basename(path));
+  copyFileSync(path, target, constants.COPYFILE_EXCL);
+  unlinkSync(path);
+  return target;
+}
+
+export function deleteScript(cwd: string, name: string, scope: Scope): void {
+  unlinkSync(findScript(cwd, name, scope).path);
+}
+
+export function setDescription(cwd: string, name: string, scope: Scope, text: string): void {
+  const { path } = findScript(cwd, name, scope);
+  const line = `# description: ${text.replace(/\s+/g, " ").trim().slice(0, MAX_DESCRIPTION)}`;
+  let changed = false;
+  const bytes = readFileSync(path);
+  const source = bytes.toString("utf8");
+  if (!Buffer.from(source).equals(bytes)) throw new Error("script is not UTF-8; edit it by hand");
+  const next = source.replace(HEADER, (block) =>
+    block.replace(/^# description:.*$/m, () => ((changed = true), line)),
+  );
+  if (!changed) throw new Error("script has no description line in its header");
+  writeFileSync(path, next);
+}
