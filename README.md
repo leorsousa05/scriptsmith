@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/blacksmith.png" alt="Blacksmith forging a blade on an anvil" width="260">
+
 # Scriptsmith
 
 **Claude does it once by hand, then keeps a script.**
