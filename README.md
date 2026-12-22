@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/blacksmith.png" alt="Blacksmith forging a blade on an anvil" width="260">
+<img src="assets/blacksmith-forge.png" alt="Blacksmith forging a blade on an anvil" width="260">
 
 # Scriptsmith
 
