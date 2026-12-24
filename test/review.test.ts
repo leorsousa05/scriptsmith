@@ -78,7 +78,7 @@ test("editing a non UTF-8 script is refused, bytes unchanged", () => {
 
 test("odd heredoc delimiters hide the body", () => {
   for (const command of ["python3 <<'END-X'\na; b && c\nEND-X", "python3 <<\\EOF\na; b\nEOF"]) {
-    expect(signature(command)).toBe("python3 <inline>");
+    expect(signature(command)).toMatch(/^python3 <inline:[\w.,-]*>$/);
   }
 });
 

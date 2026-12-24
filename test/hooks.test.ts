@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sessionContext } from "../src/hooks/session-start";
-import { onBash } from "../src/hooks/post-tool-use";
+import { onBash, onBashFailure } from "../src/hooks/post-tool-use";
 import { dataDir } from "../src/paths";
 import { createScript } from "../src/scripts";
 import { usage } from "../src/state";
@@ -28,6 +28,48 @@ test("third repeat nudges once", () => {
   expect(onBash(COMMAND, cwd)).toBeNull();
   expect(onBash(COMMAND, cwd)).toContain("scriptsmith");
   expect(onBash(COMMAND, cwd)).toBeNull();
+});
+
+test("an ignored nudge comes back at the tenth repeat", () => {
+  const seen = Array.from({ length: 12 }, () => onBash(COMMAND, cwd));
+  expect(seen.flatMap((context, i) => (context ? [i + 1] : []))).toEqual([3, 10]);
+  expect(seen[9]).toContain("10 times");
+});
+
+const ROUTINE = ["bun run lint", "bun run typecheck", "docker compose up"];
+const routine = (rounds: number, session?: string) =>
+  Array.from({ length: rounds }, () => ROUTINE).flat().map((command) => onBash(command, cwd, session));
+
+test("the same commands in separate calls nudge once as a routine", () => {
+  const seen = routine(5, "s1");
+  expect(seen.flatMap((context, i) => (context ? [i + 1] : []))).toEqual([9]);
+  expect(seen[8]).toContain("3 commands");
+});
+
+test("routines need a session and more than one command", () => {
+  expect(routine(4).filter(Boolean)).toEqual([]);
+  for (let i = 0; i < 12; i++) expect(onBash("bun run lint", cwd, "s2")).toBeNull();
+});
+
+test("session context shows usage, flags failures and puts used scripts first", () => {
+  createScript(cwd, "aaa", "py", "project");
+  const used = createScript(cwd, "zzz", "py", "project");
+  onBash("python3 .claude/scripts/zzz.py a", cwd);
+  let context = sessionContext(cwd);
+  expect(context.indexOf("- zzz")).toBeLessThan(context.indexOf("- aaa"));
+  expect(context).toContain("usage: zzz.py [--help]");
+  expect(context).not.toContain("last run failed");
+  onBashFailure("python3 .claude/scripts/zzz.py a", cwd, "Exit code 1\nKeyError: 'total'\n");
+  expect(sessionContext(cwd)).toContain("last run failed");
+  expect(usage(used).lastError).toBe("KeyError: 'total'");
+  onBash("python3 .claude/scripts/zzz.py a", cwd);
+  expect(usage(used).lastError).toBe("");
+});
+
+test("an error line that looks like a secret is not stored", () => {
+  const path = createScript(cwd, "demo", "py", "project");
+  onBashFailure("python3 .claude/scripts/demo.py", cwd, "bad header Bearer abcdefghijklmnopqrstuvwx");
+  expect(usage(path).lastError).not.toContain("abcdefgh");
 });
 
 test("counts are per project", () => {

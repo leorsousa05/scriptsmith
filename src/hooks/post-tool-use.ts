@@ -2,11 +2,13 @@ import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { home, projectRoot } from "../paths";
 import { listScripts } from "../scripts";
-import { commandWords, signature } from "../signature";
-import { recordFailure, recordRepeat, recordUse } from "../state";
+import { findSecrets } from "../secrets";
+import { commandWords, shapeOf, signature } from "../signature";
+import { recordFailure, recordRepeat, recordRoutine, recordUse } from "../state";
 
-const NUDGE =
-  "Scriptsmith: a command of this shape has now run 3 times in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.";
+const nudge = (what: string) =>
+  `Scriptsmith: ${what} in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.`;
+const MAX_ERROR = 200;
 
 const INTERPRETER = /(^|\/)(python3?|bash|sh)$/;
 
@@ -42,28 +44,39 @@ function scriptsRun(command: string, cwd: string): { path: string; help: boolean
   });
 }
 
-export function onBash(command: string, cwd: string): string | null {
+export function onBash(command: string, cwd: string, session?: string): string | null {
   const used = scriptsRun(command, cwd);
   if (used.length) {
     for (const { path, help } of used) if (!help) recordUse(path);
     return null;
   }
-  const shape = signature(command);
-  return shape && recordRepeat(projectRoot(cwd), shape) ? NUDGE : null;
+  const shape = shapeOf(command);
+  if (!shape) return null;
+  const root = projectRoot(cwd);
+  const repeated = signature(command) ? recordRepeat(root, shape) : 0;
+  const routine = session ? recordRoutine(root, session, shape) : 0;
+  if (repeated) return nudge(`a command of this shape has now run ${repeated} times`);
+  return routine ? nudge(`the last 3 commands have now run in this order ${routine} times`) : null;
+}
+
+/** The last line of the output, which is usually the error itself. Kept on disk, so never a secret. */
+function errorLine(output: string): string {
+  const line = output.trim().split("\n").at(-1)!.trim().slice(0, MAX_ERROR);
+  return findSecrets(line, true).length ? "(hidden: looks like a secret)" : line;
 }
 
 // shortcut: a failed command marks every script it ran, as the hook cannot tell which part failed.
-export function onBashFailure(command: string, cwd: string): void {
-  for (const { path, help } of scriptsRun(command, cwd)) if (!help) recordFailure(path);
+export function onBashFailure(command: string, cwd: string, error = ""): void {
+  for (const { path, help } of scriptsRun(command, cwd)) if (!help) recordFailure(path, errorLine(error));
 }
 
 if (import.meta.main) {
   try {
-    const { cwd, tool_name, tool_input, hook_event_name, is_interrupt } = await Bun.stdin.json();
+    const { cwd, session_id, tool_name, tool_input, hook_event_name, is_interrupt, error } = await Bun.stdin.json();
     let context: string | null = null;
     if (tool_name === "Bash" && hook_event_name === "PostToolUseFailure") {
-      if (!is_interrupt) onBashFailure(tool_input.command, cwd);
-    } else if (tool_name === "Bash") context = onBash(tool_input.command, cwd);
+      if (!is_interrupt) onBashFailure(tool_input.command, cwd, error);
+    } else if (tool_name === "Bash") context = onBash(tool_input.command, cwd, session_id);
     if (context) {
       console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: context } }));
     }

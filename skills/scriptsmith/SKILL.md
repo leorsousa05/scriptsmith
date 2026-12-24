@@ -7,6 +7,8 @@ description: Use when a Scriptsmith note says a command has repeated, when about
 
 Repeated shell work belongs in a script: write it once, then run it.
 
+If the shell says `scriptsmith: command not found`, run it by its full path, `${CLAUDE_PLUGIN_ROOT}/bin/scriptsmith`. Saved scripts live in `.claude/scripts/`.
+
 ## Before doing a task by hand
 
 Run `scriptsmith list`. If a script does the job, read it, then run it.

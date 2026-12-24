@@ -116,6 +116,9 @@ export function ScriptPage({ script, node, onChange, onError }: Props) {
             </form>
             <dl className="space-y-2 text-xs">
               <div><dt className="text-mute">Failed runs</dt><dd className="tabular-nums">{script.failures}</dd></div>
+              {script.broken && script.lastError && (
+                <div><dt className="text-mute">Last error</dt><dd className="font-mono break-all text-danger">{script.lastError}</dd></div>
+              )}
               <div><dt className="text-mute">Usage</dt><dd className="font-mono break-all">{script.usage || "Not given"}</dd></div>
               <div><dt className="text-mute">File</dt><dd translate="no" className="font-mono break-all">{script.path}</dd></div>
             </dl>

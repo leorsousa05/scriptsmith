@@ -40,9 +40,9 @@ Or try it for one session only, with `git clone https://github.com/leorsousa05/s
 
 ## How it works
 
-- **At session start**, Claude is asked to script any task likely to come back with other values, and gets the list of scripts already saved.
-- **After each shell command**, a hook counts its shape, ignoring the values. When the same shape succeeds 3 times in a project, Claude is told to save it as a script.
-- **When a saved script fails**, it is marked on the web page until a run succeeds.
+- **At session start**, Claude is asked to script any task likely to come back with other values, and gets the list of scripts already saved with their usage, most used first, with failing ones flagged.
+- **After each shell command**, a hook counts its shape, ignoring the values. When the same shape succeeds 3 times in a project, Claude is told to save it as a script, and once more at 10. The same goes for a run of three commands in separate calls. Inline code (`python3 -c`, heredocs) is told apart by what it imports and calls.
+- **When a saved script fails**, it is marked until a run succeeds, and the last line of its error is shown on the web page.
 - **A skill** tells Claude how to write it: one file, a short header, arguments instead of fixed values, `--help`, and a comment above each step.
 
 ```python
@@ -63,7 +63,7 @@ Or try it for one session only, with `git clone https://github.com/leorsousa05/s
 | --- | --- |
 | Project scripts, committed with your code | `<project>/.claude/scripts/` |
 | Global scripts, available everywhere | `~/.claude/scripts/` |
-| Counters: hashes and counts, no command text | `~/.claude/scriptsmith/` |
+| Counters: hashes and counts, no command text. For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
 
 Claude runs scripts by their path, so permission prompts always show the real script.
 
@@ -99,7 +99,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 
 - Claude decides what is worth saving. It may script something you only needed once, or skip something you wanted. Use the web page to clean up.
 - Only successful shell commands count towards a repeat. Repeated file edits and reads are not detected.
-- Matching looks at the shape of one command, so it can miss a repeat or flag an unrelated one.
+- Matching looks at the shape of commands, so it can miss a repeat or flag an unrelated one.
 - Tested on Linux only.
 - The secret warning knows common token shapes. It is a reminder, not a scanner.
 - A failed command marks every saved script it ran.
@@ -117,6 +117,13 @@ bun run dev        # page with sample scripts, rebuilt on change
 bun run build      # before committing a change under web/
 bun run typecheck
 bun test
+```
+
+Two eval cases in `evals/` check that Claude tries to save a script and reuses a saved one (the eval sandbox cannot write to `.claude/`, so saving itself is not checked). They call the model, so they cost money, and on Linux need `bubblewrap`, `socat` and unrestricted user namespaces (Ubuntu restricts them by default, and then every shell command in the run fails):
+
+```bash
+claude plugin eval . --scaffold --ablation none \
+  --allow-tools Bash Write Edit "Read(/$PWD/**)" "Read(/$HOME/.bun/**)"
 ```
 
 The design notes are in [`docs/superpowers/specs`](docs/superpowers/specs).
