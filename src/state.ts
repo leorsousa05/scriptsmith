@@ -146,6 +146,18 @@ export const recordOutcome = (session: string, ok: boolean): number =>
     return struggled ? failed : 0;
   });
 
+/** True the first time a session is told about this script. */
+export const recordHint = (session: string, path: string): boolean =>
+  locked(() => {
+    const all = read<string[]>("hints.json");
+    const told = Array.isArray(all[session]) ? all[session] : [];
+    if (told.includes(path)) return false;
+    delete all[session];
+    all[session] = [...told, path];
+    write("hints.json", Object.fromEntries(Object.entries(all).slice(-SESSIONS_KEPT)));
+    return true;
+  });
+
 type Usage = { count: number; lastRun: string | null; failures: number; broken: boolean; lastError: string; days: Record<string, number> };
 const UNUSED: Usage = { count: 0, lastRun: null, failures: 0, broken: false, lastError: "", days: {} };
 

@@ -1,10 +1,10 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { home, projectRoot } from "../paths";
-import { listScripts } from "../scripts";
+import { activeScripts, listScripts, type Script } from "../scripts";
 import { outputHasSecret } from "../secrets";
 import { commandWords, shapeOf, signature, TRIVIAL } from "../signature";
-import { isMuted, recordFailure, recordOutcome, recordRepeat, recordRoutine, recordUse } from "../state";
+import { isMuted, recordFailure, recordHint, recordOutcome, recordRepeat, recordRoutine, recordUse } from "../state";
 
 const nudge = (what: string) =>
   `Scriptsmith: ${what} in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.`;
@@ -21,6 +21,23 @@ const struggle = (failed: number) =>
   `Scriptsmith: this seems to have worked after ${failed} failed commands. If they were trial and error on one task, save the working way as a script now with the scriptsmith skill, without asking the user, and note in a comment what did not work. If the failures were unrelated, or expected while writing code (such as tests not passing yet), or this did not really work (a pipe can hide a failure), ignore this.`;
 const repair = (paths: string[]) =>
   `Scriptsmith: a command that ran ${paths.join(", ")} failed. If the script and not its input was at fault, repair it now with the scriptsmith skill, without asking the user.`;
+
+const steps = (command: string) => commandWords(command).filter(([program]) => program && program !== "cd");
+
+/** The script whose `replaces` line says what this command does: each word equal, or `*` in the line. */
+function scriptFor(command: string, cwd: string): Script | undefined {
+  const done = steps(command);
+  return activeScripts(cwd).find(({ replaces }) => {
+    const pattern = steps(replaces);
+    return (
+      pattern.some((words) => words.some((word) => word !== "*")) &&
+      pattern.length === done.length &&
+      pattern.every((words, i) => words.length === done[i].length && words.every((word, j) => word === "*" || word === done[i][j]))
+    );
+  });
+}
+const hint = (script: Script) =>
+  `Scriptsmith: the saved script ${script.path} does what that command did. Use it next time.`;
 
 const INTERPRETER = /(^|\/)(python3?|bash|sh)$/;
 
@@ -85,7 +102,12 @@ export function onBash(command: string, cwd: string, session?: string, window = 
   const repeat = repeated
     ? nudge(`a command of this shape has now run ${repeated} times`)
     : routine ? nudge(`the last 3 commands have now run in this order ${routine} times`) : null;
-  return [failed ? struggle(failed) : null, repeat].filter(Boolean).join("\n") || null;
+  const known = window ? scriptFor(command, cwd) : undefined;
+  // Something a script already does needs no new one, so only the hint is said.
+  const messages = known
+    ? [recordHint(window!, known.path) ? hint(known) : null]
+    : [failed ? struggle(failed) : null, repeat];
+  return messages.filter(Boolean).join("\n") || null;
 }
 
 /** The last line of the output, which is usually the error itself. Kept on disk, so never a secret. */
