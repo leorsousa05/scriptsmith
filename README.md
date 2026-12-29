@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="assets/blacksmith-forge.png" alt="Blacksmith forging a blade on an anvil" width="220">
-
-# Scriptsmith
-
-**Claude does it once by hand, then keeps a script.**
+<img src="assets/banner.png" alt="Scriptsmith: Claude does it once by hand, then keeps a script. A hammer forging lines of code on an anvil." width="100%">
 
 A [Claude Code](https://code.claude.com) plugin that turns repeated shell work into saved scripts, with a local web page to manage them.
 
