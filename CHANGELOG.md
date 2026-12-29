@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - `scriptsmith mute` and `unmute` turn save suggestions off and on for a project.
 - `scriptsmith rm <name>` deletes a script.
