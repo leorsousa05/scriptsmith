@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Removed the static demo of the web page (`docs/demo`).
+
 ## 0.8.0
 
 - A static demo of the web page, with made-up data, is built into `docs/demo`.

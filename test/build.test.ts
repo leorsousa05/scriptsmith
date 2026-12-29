@@ -13,7 +13,4 @@ test.skipIf(!existsSync(join(root, "node_modules")))("web/dist is built from the
   for (const file of ["index.html", "app.js", "app.css"]) {
     expect(readFileSync(join(root, "web/dist", file), "utf8") === readFileSync(join(out, file), "utf8")).toBe(true);
   }
-  for (const file of ["index.html", "app.js", "app.css", "demo.js"]) {
-    expect([file, readFileSync(join(root, "docs/demo", file), "utf8") === readFileSync(join(out, "demo", file), "utf8")]).toEqual([file, true]);
-  }
 }, 30_000);
