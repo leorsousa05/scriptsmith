@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
 - Removed the static demo of the web page (`docs/demo`).
 
