@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - `/scriptsmith:scout` reads a project and proposes safe development scripts, then builds the ones you pick.
 
