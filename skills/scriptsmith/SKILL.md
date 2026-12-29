@@ -15,14 +15,14 @@ Run `scriptsmith list`. If a script does the job, read it, then run it.
 
 ## The project's own scripts
 
-When the project already has a script file that does the job, run `scriptsmith adopt <file>` in place of writing a new one, then write what it does in the `description` line.
+When the project already has a script file that does the job, and it does nothing destructive, run `scriptsmith adopt <file>` in place of writing a new one, then write what it does in the `description` line.
 
 ## Saving a script
 
 Do this without asking the user, when the same task has repeated (also across several separate commands, which no hook detects), or when it will likely come back with other values. Also when it took several failed tries to get right, even once: then say in a comment what did not work, so it is not tried again.
 
 1. `scriptsmith new <name>` (add `--sh` for bash). It prints the file path.
-2. Edit that file: fill in `description` and `usage` in the header, take the changing values as arguments, support `--help`, add a `# replaces: <command>` header line with the command it stands in for (`*` for a changing word, as in `pytest -q tests/*`), and mark every block with a step comment (below).
+2. Edit that file: fill in `description` and `usage` in the header, take the changing values as arguments, support `--help`, add a `# replaces: <command>` header line with the command it stands in for (`*` for a changing word, as in `pytest -q tests/*`; a last word `...` for any further arguments; the program itself cannot be `*`), and mark every block with a step comment (below).
 3. `scriptsmith check <name>`, which reads the script without running it. Fix any secret it warns about.
 4. Run `python3 <path> --help`, then run it for the real task with `python3 <path> <args>` (`bash <path>` for shell).
 5. Tell the user in one line what you saved and where.

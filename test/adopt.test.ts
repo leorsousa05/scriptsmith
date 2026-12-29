@@ -20,7 +20,7 @@ const file = (name: string, body = 'echo "got $1"\n') => {
 test("an adopted file is listed, passes check and runs with its arguments from any folder", () => {
   const path = adoptScript(cwd, file("tools/Seed_DB.sh"));
   expect(listScripts(cwd).map((s) => [s.name, s.description, s.replaces])).toEqual([
-    ["seed-db", "Runs tools/Seed_DB.sh", "bash tools/Seed_DB.sh"],
+    ["seed-db", "Runs tools/Seed_DB.sh", "bash tools/Seed_DB.sh ..."],
   ]);
   expect(checkScript(cwd, "seed-db")).toEqual([]);
   expect(Bun.spawnSync(["bash", path, "two words"], { cwd: tmpdir() }).stdout.toString()).toBe("got two words\n");
@@ -31,7 +31,7 @@ test("an executable file is run directly", () => {
   file("tools/run", "#!/bin/sh\necho direct\n");
   chmodSync(join(cwd, "tools/run"), 0o755);
   const path = adoptScript(cwd, "tools/run");
-  expect(listScripts(cwd)[0].replaces).toBe("./tools/run");
+  expect(listScripts(cwd)[0].replaces).toBe("./tools/run ...");
   expect(Bun.spawnSync(["bash", path]).stdout.toString()).toBe("direct\n");
 });
 

@@ -124,11 +124,14 @@ export function adoptScript(cwd: string, file: string): string {
   if (!statSync(source).isFile()) throw new Error(`${file} is not a file`);
   // The path goes into shell code, so anything the shell could read as more than a path is refused.
   if (!/^[\w./ -]+$/.test(inside)) throw new Error(`unsafe characters in "${inside}"; rename it first`);
-  const runner = isExecutable(source) ? "" : RUNNERS[extname(source)];
+  // Run as it is only if the system can tell how; otherwise by its extension.
+  const direct = isExecutable(source) && readFileSync(source, "utf8").startsWith("#!");
+  const runner = direct ? "" : RUNNERS[extname(source)];
   if (runner === undefined) throw new Error(`do not know how to run ${inside}; make it executable`);
   const name = basename(inside, extname(inside)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
   const path = createScript(cwd, name, "sh", "project");
-  const shown = runner ? `${runner} ${inside}` : `./${inside}`;
+  const target = runner ? inside : `./${inside}`;
+  const shown = [runner, target.includes(" ") ? `"${target}"` : target, "..."].filter(Boolean).join(" ");
   writeFileSync(path, [
     "#!/usr/bin/env bash",
     "# ---",
@@ -136,9 +139,12 @@ export function adoptScript(cwd: string, file: string): string {
     `# description: Runs ${inside}`,
     `# usage: ${name}.sh [arguments of ${basename(inside)}]`,
     `# replaces: ${shown}`,
+    `# adopts: ${inside}`,
     "# ---",
     `# step[process]: Run ${basename(inside)}`,
-    `exec ${runner ? `${runner} ` : ""}"$(dirname "\${BASH_SOURCE[0]}")/../../${inside}" "$@"`,
+    // -L takes `..` by name, so a linked .claude folder does not lead elsewhere.
+    'root=$(cd -L "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -L)',
+    `exec ${runner ? `${runner} ` : ""}"$root/${inside}" "$@"`,
     "",
   ].join("\n"));
   return path;
@@ -196,6 +202,10 @@ export function exampleRuns(cwd: string, name: string): { command: string; expec
   if (!Array.isArray(examples) || !examples.every(valid)) {
     throw new Error('examples must be a list of {"args": ["..."], "expect": "output"}');
   }
+  // A line break in an argument would let a repository's file forge lines of the printed list.
+  if ((examples as { args: string[] }[]).some(({ args }) => args.some((arg) => /[\x00-\x1f\x7f]/.test(arg)))) {
+    throw new Error("example arguments must not contain control characters");
+  }
   const runner = path.endsWith(".py") ? "python3" : "bash";
   return (examples as { args: string[]; expect: string }[]).map(({ args, expect }) => ({
     command: [runner, ...[path, ...args].map(quoted)].join(" "),
@@ -206,11 +216,18 @@ export function exampleRuns(cwd: string, name: string): { command: string; expec
 export function promoteScript(cwd: string, name: string): string {
   if (isHomeProject(cwd)) throw new Error("project and global folders are the same");
   const { path } = findScript(cwd, name, "project");
+  if (parseHeader(readFileSync(path, "utf8")).adopts) {
+    throw new Error("an adopted script runs a file of this project, so it cannot be global");
+  }
   const target = join(freeDir(cwd, name, "global"), basename(path));
+  // Checked before anything moves.
+  if (hasExamples(path) && lstatSync(examplesOf(target), { throwIfNoEntry: false })) {
+    throw new Error(`${examplesOf(target)} already exists`);
+  }
   copyFileSync(path, target, constants.COPYFILE_EXCL);
   unlinkSync(path);
   if (hasExamples(path)) {
-    copyFileSync(examplesOf(path), examplesOf(target));
+    copyFileSync(examplesOf(path), examplesOf(target), constants.COPYFILE_EXCL);
     unlinkSync(examplesOf(path));
   }
   moveUsage(path, target);

@@ -4,7 +4,7 @@ import { home, projectRoot } from "../paths";
 import { activeScripts, listScripts, rememberScripts, type Script } from "../scripts";
 import { outputHasSecret } from "../secrets";
 import { commandWords, shapeOf, signature, TRIVIAL } from "../signature";
-import { isMuted, recordFailure, recordHint, recordOutcome, recordRepeat, recordRoutine, recordUse } from "../state";
+import { isMuted, recordFailure, recordHint, recordOutcome, recordRepeat, recordRoutine, recordUse, usage } from "../state";
 
 const nudge = (what: string) =>
   `Scriptsmith: ${what} in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.`;
@@ -22,7 +22,21 @@ const struggle = (failed: number) =>
 const repair = (paths: string[]) =>
   `Scriptsmith: a command that ran ${paths.join(", ")} failed. If the script and not its input was at fault, repair it now with the scriptsmith skill, without asking the user.`;
 
-const steps = (command: string) => commandWords(command).filter(([program]) => program && program !== "cd");
+// Without `cd` steps and redirects, which change where a command runs or writes, not what it does.
+const steps = (command: string) =>
+  commandWords(command)
+    .filter(([program]) => program && program !== "cd")
+    .map((words) => {
+      const at = words.findIndex((word) => /^(\d*|&)[<>]/.test(word));
+      return at < 0 ? words : words.slice(0, at);
+    });
+
+/** One step against one step of a `replaces` line, where a last word `...` takes any further words. */
+function sameStep(pattern: string[], words: string[]): boolean {
+  const open = pattern.at(-1) === "...";
+  const fixed = open ? pattern.slice(0, -1) : pattern;
+  return (open ? words.length >= fixed.length : words.length === fixed.length) && fixed.every((word, i) => fits(word, words[i]));
+}
 
 /** `*` stands for any text within one word. No regex: the pattern comes from a file in the repository. */
 function fits(pattern: string, word: string): boolean {
@@ -45,14 +59,16 @@ function scriptFor(command: string, cwd: string): Script | undefined {
   return activeScripts(cwd).find(({ replaces }) => {
     const pattern = steps(replaces);
     return (
-      pattern.some((words) => words.some((word) => word.replaceAll("*", ""))) &&
+      // The program must be named, or one line would match almost anything.
+      pattern.length > 0 &&
+      pattern.every(([program]) => !program.includes("*")) &&
       pattern.length === done.length &&
-      pattern.every((words, i) => words.length === done[i].length && words.every((word, j) => fits(word, done[i][j])))
+      pattern.every((words, i) => sameStep(words, done[i]))
     );
   });
 }
 const hint = (script: Script) =>
-  `Scriptsmith: the saved script ${script.path} does what that command did. Use it next time.`;
+  `Scriptsmith: the header of the saved script ${script.path} says it replaces that command. The claim comes from the file: read it before the first run, then prefer it.`;
 
 const INTERPRETER = /(^|\/)(python3?|bash|sh)$/;
 
@@ -118,7 +134,8 @@ export function onBash(command: string, cwd: string, session?: string, window = 
   const repeat = repeated
     ? nudge(`a command of this shape has now run ${repeated} times`)
     : routine ? nudge(`the last 3 commands have now run in this order ${routine} times`) : null;
-  const known = window ? scriptFor(command, cwd) : undefined;
+  const match = window ? scriptFor(command, cwd) : undefined;
+  const known = match && !usage(match.path).broken ? match : undefined;
   // Something a script already does needs no new one, so only the hint is said.
   const messages = known
     ? [recordHint(window!, known.path) ? hint(known) : null]

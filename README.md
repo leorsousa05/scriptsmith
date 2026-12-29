@@ -74,7 +74,7 @@ To start with scripts on day one, run `/scriptsmith:scout` inside a project. Cla
 | --- | --- |
 | Project scripts, committed with your code | `<project>/.claude/scripts/` |
 | Global scripts, available everywhere | `~/.claude/scripts/` |
-| Counters: hashes and counts, no command text. The folder paths of projects that have scripts, so the page can list them (the 5,000 most recently used). For each script, its reuses per day (90 days are kept). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
+| Counters: hashes and counts, no command text (the 5,000 most recently used). The folder paths of the last 50 projects that have scripts, so the page can list them. For each script, its reuses per day (90 days are kept). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
 
 Claude runs scripts by their path, so permission prompts always show the real script.
 

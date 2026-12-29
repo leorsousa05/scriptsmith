@@ -14,7 +14,8 @@ const stat = (path: string) => lstatSync(path, { throwIfNoEntry: false });
 
 function parse(name: string, text: string): Playbook {
   const header = /^---\r?\n([\s\S]*?)^---\r?$/m.exec(text)?.[1] ?? "";
-  const steps = text.split(/\r?\n/).flatMap((line): PlaybookStep[] => {
+  // Fenced blocks hold examples, which are not steps.
+  const steps = text.replace(/^```[\s\S]*?^```/gm, "").split(/\r?\n/).flatMap((line): PlaybookStep[] => {
     const found = STEP.exec(line);
     if (!found) return [];
     const [title, ...note] = found[2].split("|");
@@ -35,10 +36,14 @@ export function listPlaybooks(cwd: string): Playbook[] {
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => {
       const file = join(dir, entry.name, "SKILL.md");
-      const found = stat(file);
-      if (!found?.isFile() || found.size > MAX_BYTES) return [];
-      const text = readFileSync(file, "utf8");
-      return text.includes(MARK) ? parse(entry.name, text) : [];
+      try {
+        const found = stat(file);
+        if (!found?.isFile() || found.size > MAX_BYTES) return [];
+        const text = readFileSync(file, "utf8");
+        return text.includes(MARK) ? parse(entry.name, text) : [];
+      } catch {
+        return []; // one unreadable skill must not hide the rest
+      }
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }

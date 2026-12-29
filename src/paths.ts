@@ -6,9 +6,16 @@ export type Scope = "project" | "global";
 
 export const home = () => process.env.HOME ?? homedir();
 
+// A hook asks several times for the same folder; only a found repository is remembered.
+const roots = new Map<string, string>();
+
 export function projectRoot(cwd: string): string {
+  const known = roots.get(cwd);
+  if (known) return known;
   const git = Bun.spawnSync(["git", "rev-parse", "--show-toplevel"], { cwd, stderr: "ignore" });
-  return git.success ? git.stdout.toString().trim() : cwd;
+  if (!git.success) return cwd;
+  roots.set(cwd, git.stdout.toString().trim());
+  return roots.get(cwd)!;
 }
 
 export const scriptsDir = (scope: Scope, cwd: string) =>

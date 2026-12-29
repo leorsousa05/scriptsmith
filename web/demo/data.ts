@@ -6,7 +6,7 @@ const script = (name: string, description: string, scope: "project" | "global", 
   const steps = parseSteps(code);
   return {
     item: {
-      name, description, scope, path: `/home/you/shop/.claude/scripts/${name}.py`, usage: `${name}.py <file>`, replaces: "",
+      name, description, scope, path: `${scope === "global" ? "/home/you" : "/home/you/shop"}/.claude/scripts/${name}.py`, usage: `${name}.py <file>`, replaces: "",
       failures: 0, broken: false, lastError: "", steps: steps.length, tokens: codeTokens(code), ...extra,
     },
     detail: { code, steps },
