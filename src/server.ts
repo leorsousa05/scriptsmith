@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { assertName } from "./paths";
+import { assertName, projectRoot } from "./paths";
 import { listPlaybooks } from "./playbooks";
 import { deleteScript, findScript, listScripts, promoteScript, setDescription } from "./scripts";
-import { usage } from "./state";
+import { knownProjects, usage } from "./state";
 import { codeTokens, parseSteps } from "./steps";
 
 const WEB = join(import.meta.dir, "..", "web", "dist");
@@ -22,6 +22,24 @@ function measure(path: string) {
   }
 }
 
+/** Project scripts of the other projects seen. Read-only: nothing here can change them. */
+function otherProjects(cwd: string) {
+  const here = projectRoot(cwd);
+  return knownProjects()
+    .filter((root) => root !== here && existsSync(root))
+    .sort()
+    .flatMap((root) => {
+      try {
+        const scripts = listScripts(root)
+          .filter((script) => script.scope === "project")
+          .map((script) => ({ ...script, ...usage(script.path) }));
+        return scripts.length ? { root, scripts } : [];
+      } catch {
+        return []; // one unreadable project must not hide the rest
+      }
+    });
+}
+
 async function api(cwd: string, request: Request, path: string): Promise<Response> {
   if (path === "/api/scripts" && request.method === "GET") {
     try {
@@ -32,6 +50,7 @@ async function api(cwd: string, request: Request, path: string): Promise<Respons
       return fail(500, (error as Error).message);
     }
   }
+  if (path === "/api/projects" && request.method === "GET") return Response.json(otherProjects(cwd));
   if (path === "/api/playbooks" && request.method === "GET") {
     try {
       return Response.json(listPlaybooks(cwd));

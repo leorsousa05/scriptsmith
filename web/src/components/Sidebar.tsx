@@ -1,4 +1,4 @@
-import { FileCode2, Hammer, LayoutDashboard, ListChecks, Moon, Sun } from "lucide-react";
+import { FileCode2, FolderTree, Hammer, LayoutDashboard, ListChecks, Moon, Sun } from "lucide-react";
 import { SCOPES, type ScriptItem, hrefOf, keyOf } from "../lib/api.ts";
 
 type Props = { scripts: ScriptItem[]; page: string; active?: string; theme: string; onTheme: () => void };
@@ -24,6 +24,9 @@ export function Sidebar({ scripts, page, active, theme, onTheme }: Props) {
         </a>
         <a href="#playbooks" className={item} aria-current={page === "playbooks" ? "page" : undefined}>
           <ListChecks size={16} aria-hidden /> Playbooks
+        </a>
+        <a href="#projects" className={item} aria-current={page === "projects" ? "page" : undefined}>
+          <FolderTree size={16} aria-hidden /> Other projects
         </a>
       </nav>
 

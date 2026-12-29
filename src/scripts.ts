@@ -5,7 +5,7 @@ import {
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { assertName, isHomeProject, projectRoot, type Scope, scriptsDir } from "./paths";
 import { findSecrets } from "./secrets";
-import { forgetUsage, moveUsage } from "./state";
+import { forgetUsage, moveUsage, rememberProject } from "./state";
 import { parseSteps } from "./steps";
 
 export type Script = { name: string; description: string; usage: string; replaces: string; scope: Scope; path: string };
@@ -58,6 +58,11 @@ function readScope(scope: Scope, cwd: string): Script[] {
 export function listScripts(cwd: string): Script[] {
   if (isHomeProject(cwd)) return readScope("global", cwd); // one folder, so it is listed once, as global
   return [...readScope("project", cwd), ...readScope("global", cwd)];
+}
+
+/** Notes where project scripts live, for the page's view of all projects. */
+export function rememberScripts(cwd: string): void {
+  if (!isHomeProject(cwd) && readScope("project", cwd).length) rememberProject(projectRoot(cwd));
 }
 
 export function activeScripts(cwd: string): Script[] {

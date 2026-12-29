@@ -9,6 +9,7 @@ const ROUTINE_LENGTH = 3;
 const SESSIONS_KEPT = 20;
 const COUNTS_KEPT = 5000;
 const DAYS_KEPT = 90;
+const PROJECTS_KEPT = 50;
 const WINDOW = 8;
 const STRUGGLE = 3;
 const LOCK_STALE_MS = 5000;
@@ -233,3 +234,16 @@ export const setMuted = (root: string, muted: boolean): void =>
     else delete all[hash(root)];
     write("muted.json", all);
   });
+
+// Paths, not hashes: the page shows the scripts of other projects, so it must be able to find them.
+export const knownProjects = (): string[] => Object.keys(read<boolean>("projects.json"));
+
+export function rememberProject(root: string): void {
+  if (knownProjects().at(-1) === root) return; // already the latest: nothing to write
+  locked(() => {
+    const all = read<boolean>("projects.json");
+    delete all[root];
+    all[root] = true;
+    write("projects.json", Object.fromEntries(Object.entries(all).slice(-PROJECTS_KEPT)));
+  });
+}

@@ -4,6 +4,7 @@ import type { Step } from "../../../src/steps.ts";
 
 export type { Playbook, Step };
 export type ScriptItem = Script & { count: number; lastRun: string | null; failures: number; broken: boolean; lastError: string; steps: number; tokens: number; days: Record<string, number> };
+export type OtherProject = { root: string; scripts: (Script & { count: number; lastRun: string | null; broken: boolean })[] };
 export type Detail = { code: string; steps: Step[] };
 
 export const SCOPES = { project: "This project", global: "All projects" } as const;

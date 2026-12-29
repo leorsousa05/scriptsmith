@@ -74,7 +74,7 @@ To start with scripts on day one, run `/scriptsmith:scout` inside a project. Cla
 | --- | --- |
 | Project scripts, committed with your code | `<project>/.claude/scripts/` |
 | Global scripts, available everywhere | `~/.claude/scripts/` |
-| Counters: hashes and counts, no command text (the 5,000 most recently used). For each script, its reuses per day (90 days are kept). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
+| Counters: hashes and counts, no command text. The folder paths of projects that have scripts, so the page can list them (the 5,000 most recently used). For each script, its reuses per day (90 days are kept). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
 
 Claude runs scripts by their path, so permission prompts always show the real script.
 
@@ -90,6 +90,7 @@ Open the printed link. It is a dashboard with a sidebar, in light and dark:
 
 - **Overview**: totals, an estimate of what saved scripts spared, with a 30-day trend, what ran last, and which scripts failed last time, never ran or have no steps marked.
 - **Scripts**: every script in a table you can search, filter by scope and sort.
+- **Other projects**: the scripts of every other project Scriptsmith has seen, read-only.
 - **Playbooks**: the steps of each playbook, with judgment steps and stops marked.
 - **A script**: its workflow as connected steps, built from the `# step[...]` and `# stop:` comments, with the code below. Select a step to see its lines. Here you can edit the description, delete the script, or move a project script to global.
 

@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { home, projectRoot } from "../paths";
-import { activeScripts, listScripts, type Script } from "../scripts";
+import { activeScripts, listScripts, rememberScripts, type Script } from "../scripts";
 import { outputHasSecret } from "../secrets";
 import { commandWords, shapeOf, signature, TRIVIAL } from "../signature";
 import { isMuted, recordFailure, recordHint, recordOutcome, recordRepeat, recordRoutine, recordUse } from "../state";
@@ -103,6 +103,7 @@ export function onBash(command: string, cwd: string, session?: string, window = 
   const used = scriptsRun(command, cwd);
   if (used.length) {
     for (const { path, help } of used) if (!help) recordUse(path);
+    rememberScripts(cwd);
     // Whatever was being worked out is solved, so earlier failures are dropped.
     if (window && !isMuted(projectRoot(cwd))) recordOutcome(window, true);
     return null;
