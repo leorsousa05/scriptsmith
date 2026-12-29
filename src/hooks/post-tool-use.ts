@@ -24,15 +24,30 @@ const repair = (paths: string[]) =>
 
 const steps = (command: string) => commandWords(command).filter(([program]) => program && program !== "cd");
 
-/** The script whose `replaces` line says what this command does: each word equal, or `*` in the line. */
+/** `*` stands for any text within one word. No regex: the pattern comes from a file in the repository. */
+function fits(pattern: string, word: string): boolean {
+  const [head, ...others] = pattern.split("*");
+  if (!others.length) return word === head;
+  const tail = others.pop()!;
+  if (!word.startsWith(head)) return false;
+  let at = head.length;
+  for (const part of others) {
+    const found = word.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return word.length - tail.length >= at && word.endsWith(tail);
+}
+
+/** The script whose `replaces` line says what this command does, word for word. */
 function scriptFor(command: string, cwd: string): Script | undefined {
   const done = steps(command);
   return activeScripts(cwd).find(({ replaces }) => {
     const pattern = steps(replaces);
     return (
-      pattern.some((words) => words.some((word) => word !== "*")) &&
+      pattern.some((words) => words.some((word) => word.replaceAll("*", ""))) &&
       pattern.length === done.length &&
-      pattern.every((words, i) => words.length === done[i].length && words.every((word, j) => word === "*" || word === done[i][j]))
+      pattern.every((words, i) => words.length === done[i].length && words.every((word, j) => fits(word, done[i][j])))
     );
   });
 }
