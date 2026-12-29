@@ -1,11 +1,12 @@
 #!/usr/bin/env -S bun --config=/dev/null --no-env-file
 import { isHomeProject, projectRoot } from "../src/paths";
-import { checkScript, createScript, deleteScript, findScript, listScripts, NO_DESCRIPTION, promoteScript } from "../src/scripts";
+import { adoptScript, checkScript, createScript, deleteScript, findScript, listScripts, NO_DESCRIPTION, promoteScript } from "../src/scripts";
 import { startUi } from "../src/server";
 import { setMuted, usage } from "../src/state";
 
 const USAGE = `usage: scriptsmith <command>
   new <name> [--sh] [--global]   create a script from the template
+  adopt <file>                   list a file the project already has as a script
   check <name>                   validate header and syntax (does not run it)
   list                           show project and global scripts, runs and failures
   promote <name>                 move a project script to global
@@ -29,6 +30,8 @@ if (unknown) {
 try {
   if (command === "new") {
     console.log(createScript(cwd, name, rest.includes("--sh") ? "sh" : "py", rest.includes("--global") ? "global" : "project"));
+  } else if (command === "adopt") {
+    console.log(adoptScript(cwd, name));
   } else if (command === "check") {
     for (const warning of checkScript(cwd, name)) console.error(`warning: ${warning}`);
     console.log("ok");

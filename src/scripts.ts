@@ -1,14 +1,14 @@
 import {
-  chmodSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync,
-  writeFileSync,
+  accessSync, chmodSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync,
+  statSync, unlinkSync, writeFileSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { assertName, isHomeProject, type Scope, scriptsDir } from "./paths";
+import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { assertName, isHomeProject, projectRoot, type Scope, scriptsDir } from "./paths";
 import { findSecrets } from "./secrets";
 import { forgetUsage, moveUsage } from "./state";
 import { parseSteps } from "./steps";
 
-export type Script = { name: string; description: string; usage: string; scope: Scope; path: string };
+export type Script = { name: string; description: string; usage: string; replaces: string; scope: Scope; path: string };
 
 export const NO_DESCRIPTION = "(no description: read it before use)";
 const MAX_DESCRIPTION = 200;
@@ -47,6 +47,7 @@ function readScope(scope: Scope, cwd: string): Script[] {
         name: FILE_NAME.exec(entry.name)![1],
         description: (header.description ?? "").slice(0, MAX_DESCRIPTION),
         usage: (header.usage ?? "").slice(0, MAX_DESCRIPTION),
+        replaces: (header.replaces ?? "").slice(0, MAX_DESCRIPTION),
         scope,
         path,
       };
@@ -95,6 +96,46 @@ export function createScript(cwd: string, name: string, lang: "py" | "sh", scope
   writeFileSync(path, template(name, lang), { flag: "wx" });
   forgetUsage(path); // one removed by hand may have left counts behind
   chmodSync(path, 0o755);
+  return path;
+}
+
+const RUNNERS: Record<string, string> = { ".sh": "bash", ".py": "python3", ".js": "bun", ".ts": "bun" };
+
+const isExecutable = (path: string) => {
+  try {
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Writes a small script that runs a file the project already has, so it is listed and counted. */
+export function adoptScript(cwd: string, file: string): string {
+  const root = realpathSync(projectRoot(cwd));
+  const source = realpathSync(resolve(cwd, file));
+  const inside = relative(root, source);
+  if (inside.startsWith("..") || resolve(inside) === inside) throw new Error("only files inside the project can be adopted");
+  if (!statSync(source).isFile()) throw new Error(`${file} is not a file`);
+  // The path goes into shell code, so anything the shell could read as more than a path is refused.
+  if (!/^[\w./ -]+$/.test(inside)) throw new Error(`unsafe characters in "${inside}"; rename it first`);
+  const runner = isExecutable(source) ? "" : RUNNERS[extname(source)];
+  if (runner === undefined) throw new Error(`do not know how to run ${inside}; make it executable`);
+  const name = basename(inside, extname(inside)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  const path = createScript(cwd, name, "sh", "project");
+  const shown = runner ? `${runner} ${inside}` : `./${inside}`;
+  writeFileSync(path, [
+    "#!/usr/bin/env bash",
+    "# ---",
+    `# name: ${name}`,
+    `# description: Runs ${inside}`,
+    `# usage: ${name}.sh [arguments of ${basename(inside)}]`,
+    `# replaces: ${shown}`,
+    "# ---",
+    `# step[process]: Run ${basename(inside)}`,
+    `exec ${runner ? `${runner} ` : ""}"$(dirname "\${BASH_SOURCE[0]}")/../../${inside}" "$@"`,
+    "",
+  ].join("\n"));
   return path;
 }
 

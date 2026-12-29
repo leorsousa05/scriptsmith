@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `scriptsmith adopt <file>` lists a file the project already has as a saved script.
+
 ## 0.7.0
 
 - When a command works only after several failures, Claude is asked to save the working way as a script.

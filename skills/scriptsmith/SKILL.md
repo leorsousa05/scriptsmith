@@ -13,6 +13,10 @@ If the shell says `scriptsmith: command not found`, run it by its full path, `${
 
 Run `scriptsmith list`. If a script does the job, read it, then run it.
 
+## The project's own scripts
+
+When the project already has a script file that does the job, run `scriptsmith adopt <file>` in place of writing a new one, then write what it does in the `description` line.
+
 ## Saving a script
 
 Do this without asking the user, when the same task has repeated (also across several separate commands, which no hook detects), or when it will likely come back with other values. Also when it took several failed tries to get right, even once: then say in a comment what did not work, so it is not tried again.
