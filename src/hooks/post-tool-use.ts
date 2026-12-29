@@ -9,6 +9,8 @@ import { isMuted, recordFailure, recordRepeat, recordRoutine, recordUse } from "
 const nudge = (what: string) =>
   `Scriptsmith: ${what} in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.`;
 const MAX_ERROR = 200;
+const repair = (paths: string[]) =>
+  `Scriptsmith: a command that ran ${paths.join(", ")} failed. If the script and not its input was at fault, repair it now with the scriptsmith skill, without asking the user.`;
 
 const INTERPRETER = /(^|\/)(python3?|bash|sh)$/;
 
@@ -79,8 +81,12 @@ function errorLine(output: string): string {
 }
 
 // shortcut: a failed command marks every script it ran, as the hook cannot tell which part failed.
-export function onBashFailure(command: string, cwd: string, error = ""): void {
-  for (const { path, help } of scriptsRun(command, cwd)) if (!help) recordFailure(path, errorLine(error));
+export function onBashFailure(command: string, cwd: string, error = ""): string | null {
+  const broke: string[] = [];
+  for (const { path, help } of scriptsRun(command, cwd)) {
+    if (!help && recordFailure(path, errorLine(error))) broke.push(path);
+  }
+  return broke.length && !isMuted(projectRoot(cwd)) ? repair(broke) : null;
 }
 
 if (import.meta.main) {
@@ -88,10 +94,10 @@ if (import.meta.main) {
     const { cwd, session_id, tool_name, tool_input, hook_event_name, is_interrupt, error } = await Bun.stdin.json();
     let context: string | null = null;
     if (tool_name === "Bash" && hook_event_name === "PostToolUseFailure") {
-      if (!is_interrupt) onBashFailure(tool_input.command, cwd, error);
+      if (!is_interrupt) context = onBashFailure(tool_input.command, cwd, error);
     } else if (tool_name === "Bash") context = onBash(tool_input.command, cwd, session_id);
     if (context) {
-      console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: context } }));
+      console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: hook_event_name, additionalContext: context } }));
     }
   } catch {
     // A broken hook must never get in the way of the user's work.

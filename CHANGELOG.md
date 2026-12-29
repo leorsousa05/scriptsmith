@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The web page's Overview shows an estimate of the tokens saved scripts spared Claude from writing again, with a 30-day trend of reuses. It replaces "Runs per script".
+- When a saved script fails, Claude is asked to repair it, once per breakage.
+
 ## 0.4.0
 
 - `scriptsmith mute` and `unmute` turn save suggestions off and on for a project.

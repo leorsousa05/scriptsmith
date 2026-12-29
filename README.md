@@ -49,7 +49,7 @@ Or try it for one session only, with `git clone https://github.com/leorsousa05/s
 
 - **At session start**, Claude is asked to script any task likely to come back with other values, and gets the list of scripts already saved with their usage, most used first, with failing ones flagged.
 - **After each shell command**, a hook counts its shape, ignoring the values. When the same shape succeeds 3 times in a project, Claude is told to save it as a script, and once more at 10. The same goes for a run of three commands in separate calls. Inline code (`python3 -c`, heredocs) is told apart by what it imports and calls.
-- **When a saved script fails**, it is marked until a run succeeds, and the last line of its error is shown on the web page.
+- **When a saved script fails**, Claude is asked to repair it, once per breakage. It is marked until a run succeeds, and the last line of its error is shown on the web page.
 - **A skill** tells Claude how to write it: one file, a short header, arguments instead of fixed values, `--help`, and a comment above each step.
 
 ```python
@@ -70,7 +70,7 @@ Or try it for one session only, with `git clone https://github.com/leorsousa05/s
 | --- | --- |
 | Project scripts, committed with your code | `<project>/.claude/scripts/` |
 | Global scripts, available everywhere | `~/.claude/scripts/` |
-| Counters: hashes and counts, no command text (the 5,000 most recently used). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
+| Counters: hashes and counts, no command text (the 5,000 most recently used). For each script, its reuses per day (90 days are kept). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
 
 Claude runs scripts by their path, so permission prompts always show the real script.
 
@@ -84,7 +84,7 @@ Run `/scriptsmith:ui`, ask Claude to open the scripts page, or start it yourself
 
 Open the printed link. It is a dashboard with a sidebar, in light and dark:
 
-- **Overview**: totals, runs per script, what ran last, and which scripts failed last time, never ran or have no steps marked.
+- **Overview**: totals, an estimate of what saved scripts spared, with a 30-day trend, what ran last, and which scripts failed last time, never ran or have no steps marked.
 - **Scripts**: every script in a table you can search, filter by scope and sort.
 - **A script**: its workflow as connected steps, built from the `# step[...]` and `# stop:` comments, with the code below. Select a step to see its lines. Here you can edit the description, delete the script, or move a project script to global.
 
@@ -112,6 +112,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 - Tests run on Linux and macOS (CI).
 - The secret warning knows common token shapes. It is a reminder, not a scanner.
 - A failed command marks every saved script it ran.
+- The savings number is an estimate: reuses × the size of the script. Nobody can know what Claude would have written without it.
 
 > [!WARNING]
 > Scripts that come with a cloned repository are listed to Claude, including their descriptions. Review them like any other code.

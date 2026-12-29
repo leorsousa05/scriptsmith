@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Savings } from "../components/Savings.tsx";
 import { PageHeader, Panel, ScriptLink } from "../components/ui.tsx";
 import { type ScriptItem, ago, keyOf, plural } from "../lib/api.ts";
 
@@ -18,7 +19,6 @@ function Rows({ rows, empty }: { rows: [ScriptItem, ReactNode][]; empty: string 
 
 export function Overview({ scripts }: { scripts: ScriptItem[] }) {
   const busiest = [...scripts].sort((a, b) => b.count - a.count);
-  const most = Math.max(1, busiest[0]?.count ?? 0);
   const runs = scripts.reduce((sum, script) => sum + script.count, 0);
   const unused = scripts.filter((script) => !script.count).length;
   const marked = scripts.filter((script) => script.steps).length;
@@ -36,6 +36,8 @@ export function Overview({ scripts }: { scripts: ScriptItem[] }) {
     <>
       <PageHeader title="Overview" />
       <div className="grid gap-4 p-6 lg:grid-cols-3">
+        <Savings scripts={scripts} />
+
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:col-span-3 lg:grid-cols-4">
           {figures.map(([label, value, note]) => (
             <div key={label} className="bg-panel px-4 py-3">
@@ -46,25 +48,11 @@ export function Overview({ scripts }: { scripts: ScriptItem[] }) {
           ))}
         </dl>
 
-        <Panel title="Runs per script" className="lg:col-span-2">
-          <ul className="px-4 py-2">
-            {busiest.slice(0, 10).map((script) => (
-              <li key={keyOf(script)} className="grid grid-cols-[minmax(0,11rem)_1fr_2.5rem] items-center gap-3 py-1.5">
-                <ScriptLink script={script} className="truncate" />
-                <span className="h-2.5 rounded-full bg-sunken">
-                  <span className="block h-full rounded-full bg-accent" style={{ width: `${(script.count / most) * 100}%` }} />
-                </span>
-                <b className="text-right tabular-nums">{script.count}</b>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-
         <Panel title="Last run">
           <Rows rows={recent.slice(0, 6).map((script) => [script, ago(script.lastRun)])} empty="No runs recorded yet." />
         </Panel>
 
-        <Panel title="Needs attention" className="lg:col-span-3">
+        <Panel title="Needs attention" className="lg:col-span-2">
           <Rows
             rows={scripts
               .filter((script) => script.broken || !script.count || !script.steps)

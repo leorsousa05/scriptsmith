@@ -8,6 +8,7 @@ const NUDGE_AT = [3, 10];
 const ROUTINE_LENGTH = 3;
 const SESSIONS_KEPT = 20;
 const COUNTS_KEPT = 5000;
+const DAYS_KEPT = 90;
 const LOCK_STALE_MS = 5000;
 const LOCK_WAIT_MS = 2000;
 
@@ -127,10 +128,16 @@ function addToRoutine(root: string, session: string, shape: string): number {
   return count;
 }
 
-type Usage = { count: number; lastRun: string | null; failures: number; broken: boolean; lastError: string };
-const UNUSED: Usage = { count: 0, lastRun: null, failures: 0, broken: false, lastError: "" };
+type Usage = { count: number; lastRun: string | null; failures: number; broken: boolean; lastError: string; days: Record<string, number> };
+const UNUSED: Usage = { count: 0, lastRun: null, failures: 0, broken: false, lastError: "", days: {} };
 
-export const usage = (path: string): Usage => ({ ...UNUSED, ...read<Usage>("usage.json")[path] });
+// The file can be damaged or edited by hand, and the page adds these numbers up.
+function complete(stored?: Usage): Usage {
+  const days = stored?.days && typeof stored.days === "object" && !Array.isArray(stored.days) ? stored.days : {};
+  return { ...UNUSED, ...stored, days: Object.fromEntries(Object.entries(days).filter(([, n]) => Number.isFinite(n))) };
+}
+
+export const usage = (path: string): Usage => complete(read<Usage>("usage.json")[path]);
 
 const changeUsage = (change: (all: Record<string, Usage>) => boolean): void =>
   locked(() => {
@@ -140,16 +147,37 @@ const changeUsage = (change: (all: Record<string, Usage>) => boolean): void =>
 
 const update = (path: string, change: (old: Usage) => Partial<Usage>) =>
   changeUsage((all) => {
-    const old = { ...UNUSED, ...all[path] };
+    const old = complete(all[path]);
     all[path] = { ...old, ...change(old) };
     return true;
   });
 
-export const recordUse = (path: string) =>
-  update(path, (old) => ({ count: old.count + 1, lastRun: new Date().toISOString(), broken: false, lastError: "" }));
+// Reuses per local day. The first run belongs to writing the script, so it is not one.
+function addReuse({ count, days }: Usage): Record<string, number> {
+  if (!count) return days;
+  const today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD
+  const next = { ...days, [today]: (days[today] ?? 0) + 1 };
+  return Object.fromEntries(Object.entries(next).sort().slice(-DAYS_KEPT));
+}
 
-export const recordFailure = (path: string, lastError = "") =>
-  update(path, (old) => ({ failures: old.failures + 1, broken: true, lastError }));
+export const recordUse = (path: string) =>
+  update(path, (old) => ({
+    count: old.count + 1,
+    days: addReuse(old),
+    lastRun: new Date().toISOString(),
+    broken: false,
+    lastError: "",
+  }));
+
+/** True when this failure is the one that broke the script. */
+export function recordFailure(path: string, lastError = ""): boolean {
+  let newlyBroken = false;
+  update(path, (old) => {
+    newlyBroken = !old.broken;
+    return { failures: old.failures + 1, broken: true, lastError };
+  });
+  return newlyBroken;
+}
 
 export const forgetUsage = (path: string): void =>
   changeUsage((all) => {

@@ -151,7 +151,7 @@ test("hooks stay silent on bad input", () => {
 });
 
 test("hooks print the context JSON Claude Code expects", () => {
-  const input = JSON.stringify({ cwd, tool_name: "Bash", tool_input: { command: COMMAND } });
+  const input = JSON.stringify({ cwd, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: COMMAND } });
   run("post-tool-use.ts", input);
   run("post-tool-use.ts", input);
   const out = JSON.parse(run("post-tool-use.ts", input).stdout.toString());

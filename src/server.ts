@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { assertName } from "./paths";
 import { deleteScript, findScript, listScripts, promoteScript, setDescription } from "./scripts";
 import { usage } from "./state";
-import { parseSteps } from "./steps";
+import { codeTokens, parseSteps } from "./steps";
 
 const WEB = join(import.meta.dir, "..", "web", "dist");
 const FILES: Record<string, string> = { "/": "index.html", "/app.js": "app.js", "/app.css": "app.css" };
@@ -12,11 +12,12 @@ const SECURITY = { "Content-Security-Policy": "default-src 'self'" };
 const fail = (status: number, message: string) => Response.json({ error: message }, { status });
 const done = () => new Response(null, { status: 204 });
 
-function stepsIn(path: string) {
+function measure(path: string) {
   try {
-    return parseSteps(readFileSync(path, "utf8"));
+    const code = readFileSync(path, "utf8");
+    return { steps: parseSteps(code).length, tokens: codeTokens(code) };
   } catch {
-    return [];
+    return { steps: 0, tokens: 0 };
   }
 }
 
@@ -24,7 +25,7 @@ async function api(cwd: string, request: Request, path: string): Promise<Respons
   if (path === "/api/scripts" && request.method === "GET") {
     try {
       return Response.json(
-        listScripts(cwd).map((script) => ({ ...script, ...usage(script.path), steps: stepsIn(script.path).length })),
+        listScripts(cwd).map((script) => ({ ...script, ...usage(script.path), ...measure(script.path) })),
       );
     } catch (error) {
       return fail(500, (error as Error).message);

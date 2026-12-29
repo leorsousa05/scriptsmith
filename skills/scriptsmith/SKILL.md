@@ -56,7 +56,7 @@ The web page draws the script as a workflow from these, so `check` fails without
 
 ## When a saved script fails
 
-Fix it, run `scriptsmith check <name>`, then run it again. The web page marks it until a run succeeds.
+Fix it if the script, not its input, was at fault: then run `scriptsmith check <name>`, then run it again. The web page marks it until a run succeeds.
 
 ## Rules
 

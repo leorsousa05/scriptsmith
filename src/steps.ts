@@ -35,3 +35,10 @@ export function parseSteps(code: string): Step[] {
   });
   return steps;
 }
+
+/** A rough size of the code in tokens, without comments and blank lines. */
+// shortcut: docstrings count as code, and `#` lines inside a string do not.
+export function codeTokens(code: string): number {
+  const lines = code.split(/\r?\n/).filter((line) => !/^\s*(#|$)/.test(line));
+  return Math.round(lines.join("").length / 4);
+}
