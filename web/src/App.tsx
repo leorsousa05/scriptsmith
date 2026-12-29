@@ -4,6 +4,7 @@ import { Empty } from "./components/ui.tsx";
 import { type ScriptItem, call, keyOf } from "./lib/api.ts";
 import { replaceRoute, useRoute, useTheme } from "./lib/hooks.ts";
 import { Overview } from "./pages/Overview.tsx";
+import { Playbooks } from "./pages/Playbooks.tsx";
 import { ScriptPage } from "./pages/ScriptPage.tsx";
 import { NO_FILTERS, Scripts } from "./pages/Scripts.tsx";
 
@@ -49,6 +50,7 @@ export function App() {
   function page() {
     if (!scripts) return notice?.error ? null : <Empty>Loading…</Empty>;
     if (route.page === "overview") return <Overview scripts={scripts} />;
+    if (route.page === "playbooks") return <Playbooks onError={report} />;
     if (route.page === "script" && script) return <ScriptPage script={script} node={route.node} onChange={change} onError={report} />;
     // Also where a link to a deleted or renamed script lands.
     return <Scripts scripts={scripts} filters={filters} onFilters={setFilters} />;

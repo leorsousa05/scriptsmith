@@ -1,3 +1,4 @@
+import { call } from "./api.ts";
 import { useEffect, useState } from "react";
 import { type Route, parseHash } from "./route.ts";
 
@@ -32,4 +33,13 @@ export function useTheme() {
     setTheme(next);
   };
   return [theme, toggle] as const;
+}
+
+/** What one address of the API answers; null until it does. */
+export function useLoaded<T>(path: string, onError: (error: Error) => void): T | null {
+  const [value, setValue] = useState<T | null>(null);
+  useEffect(() => {
+    call<T>(path).then(setValue, onError);
+  }, [path, onError]);
+  return value;
 }

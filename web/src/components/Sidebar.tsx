@@ -1,4 +1,4 @@
-import { FileCode2, Hammer, LayoutDashboard, Moon, Sun } from "lucide-react";
+import { FileCode2, Hammer, LayoutDashboard, ListChecks, Moon, Sun } from "lucide-react";
 import { SCOPES, type ScriptItem, hrefOf, keyOf } from "../lib/api.ts";
 
 type Props = { scripts: ScriptItem[]; page: string; active?: string; theme: string; onTheme: () => void };
@@ -14,13 +14,16 @@ export function Sidebar({ scripts, page, active, theme, onTheme }: Props) {
         <span className="grid size-7 place-items-center rounded-md bg-[#e0b44c] text-[#131920]"><Hammer size={16} aria-hidden /></span>
         Scriptsmith
       </a>
-      <nav aria-label="Main" className="flex gap-1 md:flex-col">
+      <nav aria-label="Main" className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
         <a href="#overview" className={item} aria-current={page === "overview" ? "page" : undefined}>
           <LayoutDashboard size={16} aria-hidden /> Overview
         </a>
         <a href="#scripts" className={item} aria-current={page === "scripts" ? "page" : undefined}>
           <FileCode2 size={16} aria-hidden /> Scripts
           <span className="ml-auto rounded bg-white/10 px-1.5 text-[11px] tabular-nums">{scripts.length}</span>
+        </a>
+        <a href="#playbooks" className={item} aria-current={page === "playbooks" ? "page" : undefined}>
+          <ListChecks size={16} aria-hidden /> Playbooks
         </a>
       </nav>
 

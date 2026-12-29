@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/scriptsmith:playbook <job>` turns a routine into a project skill that mixes scripts, judgment and stops; the web page shows its steps.
 - `/scriptsmith:review` proposes merges, repairs and deletions for the saved scripts, and changes nothing without a yes.
 - Scripts can keep examples; `scriptsmith test <name>` prints the commands to run and the output to expect.
 - Claude is pointed to a saved script when it does by hand what the script's `# replaces:` line names.

@@ -1,8 +1,8 @@
 import type { Step } from "../../../src/steps.ts";
 
-export type Route = { page: "overview" | "scripts" } | { page: "script"; key: string; node: string };
+export type Route = { page: "overview" | "scripts" | "playbooks" | "projects" } | { page: "script"; key: string; node: string };
 
-const ROUTE = /^#(overview|scripts|script\/(project|global)\/([^/]+)(?:\/([\d.]+))?)$/;
+const ROUTE = /^#(overview|scripts|playbooks|projects|script\/(project|global)\/([^/]+)(?:\/([\d.]+))?)$/;
 
 // Other hashes, such as the skip link, are not routes.
 export function parseHash(hash: string): Route | null {
@@ -11,7 +11,7 @@ export function parseHash(hash: string): Route | null {
   if (!match) return null;
   const [, path, scope, name, node = "0"] = match;
   if (scope) return { page: "script", key: `${scope}/${name}`, node };
-  return { page: path as "overview" | "scripts" };
+  return { page: path as "overview" | "scripts" | "playbooks" | "projects" };
 }
 
 // What the selected node ("2", or "2.0" for a failure) stands for.

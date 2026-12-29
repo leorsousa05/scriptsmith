@@ -1,7 +1,8 @@
 import type { Script } from "../../../src/scripts.ts";
+import type { Playbook } from "../../../src/playbooks.ts";
 import type { Step } from "../../../src/steps.ts";
 
-export type { Step };
+export type { Playbook, Step };
 export type ScriptItem = Script & { count: number; lastRun: string | null; failures: number; broken: boolean; lastError: string; steps: number; tokens: number; days: Record<string, number> };
 export type Detail = { code: string; steps: Step[] };
 

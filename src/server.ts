@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { assertName } from "./paths";
+import { listPlaybooks } from "./playbooks";
 import { deleteScript, findScript, listScripts, promoteScript, setDescription } from "./scripts";
 import { usage } from "./state";
 import { codeTokens, parseSteps } from "./steps";
@@ -27,6 +28,13 @@ async function api(cwd: string, request: Request, path: string): Promise<Respons
       return Response.json(
         listScripts(cwd).map((script) => ({ ...script, ...usage(script.path), ...measure(script.path) })),
       );
+    } catch (error) {
+      return fail(500, (error as Error).message);
+    }
+  }
+  if (path === "/api/playbooks" && request.method === "GET") {
+    try {
+      return Response.json(listPlaybooks(cwd));
     } catch (error) {
       return fail(500, (error as Error).message);
     }

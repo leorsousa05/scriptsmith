@@ -90,6 +90,7 @@ Open the printed link. It is a dashboard with a sidebar, in light and dark:
 
 - **Overview**: totals, an estimate of what saved scripts spared, with a 30-day trend, what ran last, and which scripts failed last time, never ran or have no steps marked.
 - **Scripts**: every script in a table you can search, filter by scope and sort.
+- **Playbooks**: the steps of each playbook, with judgment steps and stops marked.
 - **A script**: its workflow as connected steps, built from the `# step[...]` and `# stop:` comments, with the code below. Select a step to see its lines. Here you can edit the description, delete the script, or move a project script to global.
 
 A script without step comments shows as a single block; ask Claude to add them. The page cannot run or edit code. It listens on `127.0.0.1` only, and the link carries a random token.
@@ -110,7 +111,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | `scriptsmith mute` / `unmute` | Stop or resume save suggestions in this project. Saved scripts stay listed and counted |
 | `scriptsmith ui` | Serve the web page |
 
-Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project, `/scriptsmith:review` tidies the saved ones (each change waits for your yes) and `/scriptsmith:ui` opens the web page.
+Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project, `/scriptsmith:review` tidies the saved ones (each change waits for your yes), `/scriptsmith:playbook <job>` turns a routine into a project skill that mixes scripts, judgment and stops for you, and `/scriptsmith:ui` opens the web page.
 
 ## Limits
 
