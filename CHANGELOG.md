@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - A static demo of the web page, with made-up data, is built into `docs/demo`.
 - The web page lists the scripts of other projects. For this, the folder paths of projects with scripts are now saved in `~/.claude/scriptsmith/`.
