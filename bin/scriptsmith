@@ -1,17 +1,30 @@
 #!/usr/bin/env -S bun --config=/dev/null --no-env-file
-import { checkScript, createScript, listScripts, promoteScript } from "../src/scripts";
+import { isHomeProject, projectRoot } from "../src/paths";
+import { checkScript, createScript, deleteScript, findScript, listScripts, NO_DESCRIPTION, promoteScript } from "../src/scripts";
 import { startUi } from "../src/server";
+import { setMuted, usage } from "../src/state";
 
 const USAGE = `usage: scriptsmith <command>
   new <name> [--sh] [--global]   create a script from the template
   check <name>                   validate header and syntax (does not run it)
-  list                           show project and global scripts
+  list                           show project and global scripts, runs and failures
   promote <name>                 move a project script to global
+  rm <name> [--global]           delete a project script, or a global one
+  mute | unmute                  stop or resume save suggestions in this project
   ui                             serve the web page until stopped`;
 
 const [command, ...rest] = process.argv.slice(2);
 const name = rest.find((arg) => !arg.startsWith("--")) ?? "";
 const cwd = process.cwd();
+const FLAGS: Record<string, string[]> = { new: ["--sh", "--global"], rm: ["--global"] };
+// An unknown option, or a second name that would silently be ignored.
+const unknown =
+  rest.find((arg) => arg.startsWith("-") && !FLAGS[command ?? ""]?.includes(arg)) ??
+  rest.filter((arg) => !arg.startsWith("-"))[1];
+if (unknown) {
+  console.error(`unexpected argument ${unknown}\n${USAGE}`);
+  process.exit(2);
+}
 
 try {
   if (command === "new") {
@@ -20,9 +33,22 @@ try {
     for (const warning of checkScript(cwd, name)) console.error(`warning: ${warning}`);
     console.log("ok");
   } else if (command === "list") {
-    for (const s of listScripts(cwd)) console.log(`${s.name}  [${s.scope}]  ${s.description}  ${s.path}`);
+    for (const s of listScripts(cwd)) {
+      const { count, broken } = usage(s.path);
+      const state = `runs: ${count}${broken ? ", failing" : ""}`;
+      console.log(`${s.name}  [${s.scope}]  ${s.description || NO_DESCRIPTION}  (${state})  ${s.path}`);
+    }
   } else if (command === "promote") {
     console.log(promoteScript(cwd, name));
+  } else if (command === "rm") {
+    // Never falls back to global, so running it twice cannot delete both copies.
+    const scope = rest.includes("--global") || isHomeProject(cwd) ? "global" : "project";
+    const { path } = findScript(cwd, name, scope);
+    deleteScript(cwd, name, scope);
+    console.log(`deleted ${path}`);
+  } else if (command === "mute" || command === "unmute") {
+    setMuted(projectRoot(cwd), command === "mute");
+    console.log(`save suggestions ${command === "mute" ? "off" : "on"} in ${projectRoot(cwd)}`);
   } else if (command === "ui") {
     console.log(startUi(cwd).url);
   } else {

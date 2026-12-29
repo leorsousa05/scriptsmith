@@ -4,7 +4,7 @@ import { home, projectRoot } from "../paths";
 import { listScripts } from "../scripts";
 import { outputHasSecret } from "../secrets";
 import { commandWords, shapeOf, signature } from "../signature";
-import { recordFailure, recordRepeat, recordRoutine, recordUse } from "../state";
+import { isMuted, recordFailure, recordRepeat, recordRoutine, recordUse } from "../state";
 
 const nudge = (what: string) =>
   `Scriptsmith: ${what} in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.`;
@@ -35,8 +35,19 @@ function scriptsRun(command: string, cwd: string): { path: string; help: boolean
   let dir = cwd;
   return commandWords(command).flatMap(([program, ...rest]) => {
     if (program === "cd" && rest[0]) dir = resolve(dir, expand(rest[0]));
-    if (INTERPRETER.test(program ?? "") && rest.includes("-n")) return []; // syntax check only
-    const target = INTERPRETER.test(program ?? "") ? rest.find((word) => !word.startsWith("-")) : program;
+    let target = program;
+    if (INTERPRETER.test(program ?? "")) {
+      // Past a redirect or `-`, a path is written to or is only data.
+      const end = rest.findIndex((word) => word === "-" || /^(\d*|&)[<>]/.test(word));
+      const args = end < 0 ? rest : rest.slice(0, end);
+      // Not the first plain word: a flag such as `-W ignore` takes a value.
+      const at = args.findIndex((word) => word.startsWith("$") || /\.(py|sh)$/.test(word));
+      // Before the script: -n only checks syntax and -m runs a module.
+      const flags = args.slice(0, Math.max(at, 0));
+      if (flags.includes("-n") || flags.includes("-m")) return [];
+      const inline = args.indexOf("-c");
+      target = inline >= 0 && (at < 0 || inline < at) ? args[inline + 1] : args[at];
+    }
     if (!target) return [];
     // The hook's cwd may already be the folder a `cd` moved to, so both are tried.
     const path = known.get(real(resolve(dir, expand(target)))) ?? known.get(real(resolve(cwd, expand(target))));
@@ -53,6 +64,7 @@ export function onBash(command: string, cwd: string, session?: string): string |
   const shape = shapeOf(command);
   if (!shape) return null;
   const root = projectRoot(cwd);
+  if (isMuted(root)) return null;
   const repeated = signature(command) ? recordRepeat(root, shape) : 0;
   const routine = session ? recordRoutine(root, session, shape) : 0;
   if (repeated) return nudge(`a command of this shape has now run ${repeated} times`);

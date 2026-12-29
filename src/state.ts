@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir } from "./paths";
 
@@ -8,6 +8,59 @@ const NUDGE_AT = [3, 10];
 const ROUTINE_LENGTH = 3;
 const SESSIONS_KEPT = 20;
 const COUNTS_KEPT = 5000;
+const LOCK_STALE_MS = 5000;
+const LOCK_WAIT_MS = 2000;
+
+let held = false;
+
+const isStale = (path: string) => Date.now() - statSync(path).mtimeMs > LOCK_STALE_MS;
+
+// Behind a second folder, so that one waiter cannot remove the lock another has just taken.
+function breakStale(lock: string): void {
+  const guard = `${lock}.break`;
+  try {
+    mkdirSync(guard);
+  } catch {
+    if (isStale(guard)) rmdirSync(guard);
+    return;
+  }
+  try {
+    if (isStale(lock)) rmdirSync(lock);
+  } finally {
+    rmdirSync(guard);
+  }
+}
+
+// Making a folder either succeeds or fails, so only one process at a time gets past it.
+// shortcut: after LOCK_WAIT_MS the write goes ahead unlocked, as a hook must never hang.
+function locked<T>(change: () => T): T {
+  if (held) return change();
+  const lock = join(dataDir(), "lock");
+  mkdirSync(dataDir(), { recursive: true, mode: 0o700 });
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  let owned = false;
+  while (!owned && Date.now() < deadline) {
+    try {
+      mkdirSync(lock);
+      owned = true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") break; // waiting will not help
+      try {
+        if (isStale(lock)) breakStale(lock);
+      } catch {} // the holder let go in the meantime
+      Bun.sleepSync(5);
+    }
+  }
+  held = true;
+  try {
+    return change();
+  } finally {
+    held = false;
+    try {
+      if (owned) rmdirSync(lock);
+    } catch {} // taken over as stale; the change is already saved
+  }
+}
 
 function read<T>(file: string): Record<string, T> {
   try {
@@ -18,7 +71,7 @@ function read<T>(file: string): Record<string, T> {
   }
 }
 
-// shortcut: no lock, two sessions writing at once can lose one count; add a lock if counts matter more.
+// Renamed into place, so a reader never sees half a file.
 function write(file: string, data: object): void {
   mkdirSync(dataDir(), { recursive: true, mode: 0o700 });
   const temp = join(dataDir(), `${file}.${process.pid}`);
@@ -33,7 +86,9 @@ const writeCounts = (counts: Record<string, number>) =>
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** Counts one occurrence; returns the count when it is time to nudge, otherwise 0. */
-export function recordRepeat(root: string, signature: string): number {
+export const recordRepeat = (root: string, signature: string): number => locked(() => countRepeat(root, signature));
+
+function countRepeat(root: string, signature: string): number {
   const counts = read<number>("counts.json");
   const key = countKey(root, signature);
   const count = (Number(counts[key]) || 0) + 1;
@@ -57,7 +112,10 @@ function silenceRotations(root: string, history: string[]): void {
 }
 
 /** Adds a command to the session's history; counts the run of the last few, unless they are one command repeated. */
-export function recordRoutine(root: string, session: string, shape: string): number {
+export const recordRoutine = (root: string, session: string, shape: string): number =>
+  locked(() => addToRoutine(root, session, shape));
+
+function addToRoutine(root: string, session: string, shape: string): number {
   const all = read<string[]>("sessions.json");
   const history = [...(all[session] ?? []), hash(shape)].slice(-ROUTINE_LENGTH);
   delete all[session]; // re-added last, so the oldest sessions are the ones dropped
@@ -74,12 +132,18 @@ const UNUSED: Usage = { count: 0, lastRun: null, failures: 0, broken: false, las
 
 export const usage = (path: string): Usage => ({ ...UNUSED, ...read<Usage>("usage.json")[path] });
 
-function update(path: string, change: (old: Usage) => Partial<Usage>): void {
-  const all = read<Usage>("usage.json");
-  const old = { ...UNUSED, ...all[path] };
-  all[path] = { ...old, ...change(old) };
-  write("usage.json", all);
-}
+const changeUsage = (change: (all: Record<string, Usage>) => boolean): void =>
+  locked(() => {
+    const all = read<Usage>("usage.json");
+    if (change(all)) write("usage.json", all);
+  });
+
+const update = (path: string, change: (old: Usage) => Partial<Usage>) =>
+  changeUsage((all) => {
+    const old = { ...UNUSED, ...all[path] };
+    all[path] = { ...old, ...change(old) };
+    return true;
+  });
 
 export const recordUse = (path: string) =>
   update(path, (old) => ({ count: old.count + 1, lastRun: new Date().toISOString(), broken: false, lastError: "" }));
@@ -87,17 +151,27 @@ export const recordUse = (path: string) =>
 export const recordFailure = (path: string, lastError = "") =>
   update(path, (old) => ({ failures: old.failures + 1, broken: true, lastError }));
 
-export function forgetUsage(path: string): void {
-  const all = read<Usage>("usage.json");
-  if (!all[path]) return;
-  delete all[path];
-  write("usage.json", all);
-}
+export const forgetUsage = (path: string): void =>
+  changeUsage((all) => {
+    if (!all[path]) return false;
+    delete all[path];
+    return true;
+  });
 
-export function moveUsage(from: string, to: string): void {
-  const all = read<Usage>("usage.json");
-  if (!all[from]) return;
-  all[to] = all[from];
-  delete all[from];
-  write("usage.json", all);
-}
+export const moveUsage = (from: string, to: string): void =>
+  changeUsage((all) => {
+    if (!all[from]) return false;
+    all[to] = all[from];
+    delete all[from];
+    return true;
+  });
+
+export const isMuted = (root: string): boolean => !!read<boolean>("muted.json")[hash(root)];
+
+export const setMuted = (root: string, muted: boolean): void =>
+  locked(() => {
+    const all = read<boolean>("muted.json");
+    if (muted) all[hash(root)] = true;
+    else delete all[hash(root)];
+    write("muted.json", all);
+  });

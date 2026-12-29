@@ -1,5 +1,6 @@
 import {
-  chmodSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync,
+  chmodSync, constants, copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { assertName, isHomeProject, type Scope, scriptsDir } from "./paths";
@@ -9,6 +10,7 @@ import { parseSteps } from "./steps";
 
 export type Script = { name: string; description: string; usage: string; scope: Scope; path: string };
 
+export const NO_DESCRIPTION = "(no description: read it before use)";
 const MAX_DESCRIPTION = 200;
 const FILE_NAME = /^([a-z0-9][a-z0-9-]{0,63})\.(py|sh)$/;
 const HEADER = /^# ---\r?\n([\s\S]*?)^# ---$/m;
@@ -152,5 +154,15 @@ export function setDescription(cwd: string, name: string, scope: Scope, text: st
     block.replace(/^# description:.*$/m, () => ((changed = true), line)),
   );
   if (!changed) throw new Error("script has no description line in its header");
-  writeFileSync(path, next);
+  // Renamed into place, so a crash or a full disk cannot leave half a script.
+  // The name is random and must be new: a cloned repo could plant a symlink at a guessable one.
+  const temp = `${path}.${crypto.randomUUID()}`;
+  writeFileSync(temp, next, { flag: "wx" });
+  try {
+    chmodSync(temp, statSync(path).mode);
+    renameSync(temp, path);
+  } catch (error) {
+    unlinkSync(temp);
+    throw error;
+  }
 }

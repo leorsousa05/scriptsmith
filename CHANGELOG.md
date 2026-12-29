@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- `scriptsmith mute` and `unmute` turn save suggestions off and on for a project.
+- `scriptsmith rm <name>` deletes a script.
+- `scriptsmith list` shows run counts and flags failing scripts.
+- A script without a description is listed as such.
+- Unknown options are refused instead of ignored.
+- Sessions writing at the same time no longer lose counts or failure marks.
+- More secret shapes are hidden: API key headers, Basic auth, JWTs, GitHub, GitLab and Stripe tokens, passwords in URLs without a user.
+- A script argument `-n`, or an interpreter flag with a value, no longer stops a run from being counted.
+- Editing a description can no longer leave half a script behind.
+- The license of `react-compiler-runtime` is included.
+
 ## 0.3.1
 
 - `rtk bypass <command>` counts as the command itself.
@@ -7,7 +20,7 @@
 ## 0.3.0
 
 - Unrelated inline scripts (`python3 -c`, heredocs) no longer count as the same task.
-- A run of three commands repeated across separate calls are detected.
+- A run of three commands repeated across separate calls is detected.
 - A repeat is pointed out again at the tenth run.
 - At session start the script list shows usage, puts the most used first and flags failing scripts.
 - The last error line of a failed script is shown on the web page.

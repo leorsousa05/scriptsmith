@@ -98,8 +98,10 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | --- | --- |
 | `scriptsmith new <name> [--sh] [--global]` | Create a script from the template |
 | `scriptsmith check <name>` | Check the header, syntax and step comments without running it; warn about likely secrets |
-| `scriptsmith list` | List project and global scripts |
+| `scriptsmith list` | List project and global scripts, with run counts and failures |
 | `scriptsmith promote <name>` | Move a project script to global |
+| `scriptsmith rm <name> [--global]` | Delete a project script, or with `--global` a global one |
+| `scriptsmith mute` / `unmute` | Stop or resume save suggestions in this project. Saved scripts stay listed and counted |
 | `scriptsmith ui` | Serve the web page |
 
 ## Limits
