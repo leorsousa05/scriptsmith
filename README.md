@@ -103,6 +103,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | `scriptsmith new <name> [--sh] [--global]` | Create a script from the template |
 | `scriptsmith adopt <file>` | List a file the project already has as a script. The file is not changed |
 | `scriptsmith check <name>` | Check the header, syntax and step comments without running it; warn about likely secrets |
+| `scriptsmith test <name>` | Print the commands and expected output from `<name>.examples.json`. It does not run them |
 | `scriptsmith list` | List project and global scripts, with run counts and failures |
 | `scriptsmith promote <name>` | Move a project script to global |
 | `scriptsmith rm <name> [--global]` | Delete a project script, or with `--global` a global one |

@@ -168,12 +168,46 @@ export function checkScript(cwd: string, name: string): string[] {
   });
 }
 
+const examplesOf = (path: string) => path.replace(/\.(py|sh)$/, ".examples.json");
+// A symlink could point anywhere, so only a plain file counts.
+const hasExamples = (path: string) => lstatSync(examplesOf(path), { throwIfNoEntry: false })?.isFile() ?? false;
+const quoted = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`;
+
+/**
+ * The commands a script's examples stand for. They are only printed: whoever runs them does so by the
+ * script's path, so the permission prompt for the script still applies.
+ */
+export function exampleRuns(cwd: string, name: string): { command: string; expect: string }[] {
+  const { path } = findScript(cwd, name);
+  if (!hasExamples(path)) throw new Error(`no examples: add ${examplesOf(path)}`);
+  let examples: unknown;
+  try {
+    examples = JSON.parse(readFileSync(examplesOf(path), "utf8"));
+  } catch {
+    throw new Error(`${examplesOf(path)} is not valid JSON`);
+  }
+  const valid = (e: { args?: unknown; expect?: unknown }) =>
+    Array.isArray(e?.args) && e.args.every((arg) => typeof arg === "string") && typeof e.expect === "string";
+  if (!Array.isArray(examples) || !examples.every(valid)) {
+    throw new Error('examples must be a list of {"args": ["..."], "expect": "output"}');
+  }
+  const runner = path.endsWith(".py") ? "python3" : "bash";
+  return (examples as { args: string[]; expect: string }[]).map(({ args, expect }) => ({
+    command: [runner, ...[path, ...args].map(quoted)].join(" "),
+    expect,
+  }));
+}
+
 export function promoteScript(cwd: string, name: string): string {
   if (isHomeProject(cwd)) throw new Error("project and global folders are the same");
   const { path } = findScript(cwd, name, "project");
   const target = join(freeDir(cwd, name, "global"), basename(path));
   copyFileSync(path, target, constants.COPYFILE_EXCL);
   unlinkSync(path);
+  if (hasExamples(path)) {
+    copyFileSync(examplesOf(path), examplesOf(target));
+    unlinkSync(examplesOf(path));
+  }
   moveUsage(path, target);
   return target;
 }
@@ -181,6 +215,7 @@ export function promoteScript(cwd: string, name: string): string {
 export function deleteScript(cwd: string, name: string, scope: Scope): void {
   const { path } = findScript(cwd, name, scope);
   unlinkSync(path);
+  if (hasExamples(path)) unlinkSync(examplesOf(path));
   forgetUsage(path);
 }
 

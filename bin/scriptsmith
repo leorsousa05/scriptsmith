@@ -1,6 +1,6 @@
 #!/usr/bin/env -S bun --config=/dev/null --no-env-file
 import { isHomeProject, projectRoot } from "../src/paths";
-import { adoptScript, checkScript, createScript, deleteScript, findScript, listScripts, NO_DESCRIPTION, promoteScript } from "../src/scripts";
+import { adoptScript, checkScript, createScript, deleteScript, exampleRuns, findScript, listScripts, NO_DESCRIPTION, promoteScript } from "../src/scripts";
 import { startUi } from "../src/server";
 import { setMuted, usage } from "../src/state";
 
@@ -8,6 +8,7 @@ const USAGE = `usage: scriptsmith <command>
   new <name> [--sh] [--global]   create a script from the template
   adopt <file>                   list a file the project already has as a script
   check <name>                   validate header and syntax (does not run it)
+  test <name>                    print a script's example commands and expected output
   list                           show project and global scripts, runs and failures
   promote <name>                 move a project script to global
   rm <name> [--global]           delete a project script, or a global one
@@ -35,6 +36,9 @@ try {
   } else if (command === "check") {
     for (const warning of checkScript(cwd, name)) console.error(`warning: ${warning}`);
     console.log("ok");
+  } else if (command === "test") {
+    // JSON keeps whatever a repository put in the expected output on one line.
+    for (const run of exampleRuns(cwd, name)) console.log(`run:    ${run.command}\nexpect: ${JSON.stringify(run.expect)}`);
   } else if (command === "list") {
     for (const s of listScripts(cwd)) {
       const { count, broken } = usage(s.path);

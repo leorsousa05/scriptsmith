@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Scripts can keep examples; `scriptsmith test <name>` prints the commands to run and the output to expect.
 - Claude is pointed to a saved script when it does by hand what the script's `# replaces:` line names.
 - `scriptsmith adopt <file>` lists a file the project already has as a saved script.
 
