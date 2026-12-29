@@ -100,7 +100,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 - Claude decides what is worth saving. It may script something you only needed once, or skip something you wanted. Use the web page to clean up.
 - Only successful shell commands count towards a repeat. Repeated file edits and reads are not detected.
 - Matching looks at the shape of commands, so it can miss a repeat or flag an unrelated one.
-- Tested on Linux only.
+- Tests run on Linux and macOS (CI).
 - The secret warning knows common token shapes. It is a reminder, not a scanner.
 - A failed command marks every saved script it ran.
 
