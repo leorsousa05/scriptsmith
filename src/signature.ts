@@ -1,4 +1,4 @@
-const TRIVIAL = new Set("ls cd pwd cat echo head tail grep rg find wc which sleep mkdir scriptsmith sed for done fi".split(" "));
+export const TRIVIAL = new Set("ls cd pwd cat echo head tail grep rg find wc which sleep mkdir scriptsmith sed for done fi".split(" "));
 const TRIVIAL_GIT = new Set("status diff log add commit push".split(" "));
 const INTERPRETER = /(^|\/)(python3?|node|bun|bash|sh|ruby|perl)$/;
 const HEREDOC = /<<-?[ \t]*\\?(['"]?)([\w-]+)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|$)/g;

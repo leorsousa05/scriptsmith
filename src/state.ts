@@ -9,6 +9,8 @@ const ROUTINE_LENGTH = 3;
 const SESSIONS_KEPT = 20;
 const COUNTS_KEPT = 5000;
 const DAYS_KEPT = 90;
+const WINDOW = 8;
+const STRUGGLE = 3;
 const LOCK_STALE_MS = 5000;
 const LOCK_WAIT_MS = 2000;
 
@@ -127,6 +129,22 @@ function addToRoutine(root: string, session: string, shape: string): number {
   write("sessions.json", Object.fromEntries(Object.entries(all).slice(-SESSIONS_KEPT)));
   return count;
 }
+
+/**
+ * Adds whether a command worked to the session's last few. Returns how many failed
+ * when this success follows enough of them to have been a struggle, otherwise 0.
+ */
+export const recordOutcome = (session: string, ok: boolean): number =>
+  locked(() => {
+    const all = read<boolean[]>("outcomes.json");
+    const history = [...(Array.isArray(all[session]) ? all[session] : []), ok].slice(-WINDOW);
+    const failed = history.filter((worked) => worked === false).length;
+    const struggled = ok && failed >= STRUGGLE;
+    delete all[session]; // re-added last, so the oldest sessions are the ones dropped
+    all[session] = struggled ? [] : history;
+    write("outcomes.json", Object.fromEntries(Object.entries(all).slice(-SESSIONS_KEPT)));
+    return struggled ? failed : 0;
+  });
 
 type Usage = { count: number; lastRun: string | null; failures: number; broken: boolean; lastError: string; days: Record<string, number> };
 const UNUSED: Usage = { count: 0, lastRun: null, failures: 0, broken: false, lastError: "", days: {} };

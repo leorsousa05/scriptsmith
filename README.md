@@ -51,6 +51,7 @@ To start with scripts on day one, run `/scriptsmith:scout` inside a project. Cla
 
 - **At session start**, Claude is asked to script any task likely to come back with other values, and gets the list of scripts already saved with their usage, most used first, with failing ones flagged.
 - **After each shell command**, a hook counts its shape, ignoring the values. When the same shape succeeds 3 times in a project, Claude is told to save it as a script, and once more at 10. The same goes for a run of three commands in separate calls. Inline code (`python3 -c`, heredocs) is told apart by what it imports and calls.
+- **When a command works only after 3 failures** among the last 8, Claude is asked whether it was trial and error, and if so to save the working way, noting what did not work.
 - **When a saved script fails**, Claude is asked to repair it, once per breakage. It is marked until a run succeeds, and the last line of its error is shown on the web page.
 - **A skill** tells Claude how to write it: one file, a short header, arguments instead of fixed values, `--help`, and a comment above each step.
 
@@ -116,6 +117,7 @@ Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project and `/
 - Tests run on Linux and macOS (CI).
 - The secret warning knows common token shapes. It is a reminder, not a scanner.
 - A failed command marks every saved script it ran.
+- The hook only counts failures. Claude judges whether they were one struggle, so some of these messages will be about unrelated failures.
 - The savings number is an estimate: reuses × the size of the script. Nobody can know what Claude would have written without it.
 
 > [!WARNING]

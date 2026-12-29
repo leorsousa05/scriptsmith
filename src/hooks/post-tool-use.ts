@@ -3,12 +3,22 @@ import { resolve } from "node:path";
 import { home, projectRoot } from "../paths";
 import { listScripts } from "../scripts";
 import { outputHasSecret } from "../secrets";
-import { commandWords, shapeOf, signature } from "../signature";
-import { isMuted, recordFailure, recordRepeat, recordRoutine, recordUse } from "../state";
+import { commandWords, shapeOf, signature, TRIVIAL } from "../signature";
+import { isMuted, recordFailure, recordOutcome, recordRepeat, recordRoutine, recordUse } from "../state";
 
 const nudge = (what: string) =>
   `Scriptsmith: ${what} in this project. If it is the same task, save it as a script now with the scriptsmith skill, without asking the user. If the runs were unrelated, ignore this.`;
 const MAX_ERROR = 200;
+// These only look at something: a "no" from them is an answer, not a failed try.
+const PROBES = new Set("test [ true false diff command type pgrep stat date".split(" "));
+const GIT_PROBES = new Set("status diff log show branch rev-parse add commit push".split(" "));
+const isTry = (command: string) =>
+  commandWords(command).some(
+    ([program, sub = ""]) =>
+      program && !TRIVIAL.has(program) && !PROBES.has(program) && !(program === "git" && GIT_PROBES.has(sub)),
+  );
+const struggle = (failed: number) =>
+  `Scriptsmith: this seems to have worked after ${failed} failed commands. If they were trial and error on one task, save the working way as a script now with the scriptsmith skill, without asking the user, and note in a comment what did not work. If the failures were unrelated, or expected while writing code (such as tests not passing yet), or this did not really work (a pipe can hide a failure), ignore this.`;
 const repair = (paths: string[]) =>
   `Scriptsmith: a command that ran ${paths.join(", ")} failed. If the script and not its input was at fault, repair it now with the scriptsmith skill, without asking the user.`;
 
@@ -57,10 +67,12 @@ function scriptsRun(command: string, cwd: string): { path: string; help: boolean
   });
 }
 
-export function onBash(command: string, cwd: string, session?: string): string | null {
+export function onBash(command: string, cwd: string, session?: string, window = session): string | null {
   const used = scriptsRun(command, cwd);
   if (used.length) {
     for (const { path, help } of used) if (!help) recordUse(path);
+    // Whatever was being worked out is solved, so earlier failures are dropped.
+    if (window && !isMuted(projectRoot(cwd))) recordOutcome(window, true);
     return null;
   }
   const shape = shapeOf(command);
@@ -69,8 +81,11 @@ export function onBash(command: string, cwd: string, session?: string): string |
   if (isMuted(root)) return null;
   const repeated = signature(command) ? recordRepeat(root, shape) : 0;
   const routine = session ? recordRoutine(root, session, shape) : 0;
-  if (repeated) return nudge(`a command of this shape has now run ${repeated} times`);
-  return routine ? nudge(`the last 3 commands have now run in this order ${routine} times`) : null;
+  const failed = window && isTry(command) ? recordOutcome(window, true) : 0;
+  const repeat = repeated
+    ? nudge(`a command of this shape has now run ${repeated} times`)
+    : routine ? nudge(`the last 3 commands have now run in this order ${routine} times`) : null;
+  return [failed ? struggle(failed) : null, repeat].filter(Boolean).join("\n") || null;
 }
 
 /** The last line of the output, which is usually the error itself. Kept on disk, so never a secret. */
@@ -81,9 +96,12 @@ function errorLine(output: string): string {
 }
 
 // shortcut: a failed command marks every script it ran, as the hook cannot tell which part failed.
-export function onBashFailure(command: string, cwd: string, error = ""): string | null {
+export function onBashFailure(command: string, cwd: string, error = "", session?: string): string | null {
+  const ran = scriptsRun(command, cwd);
+  // A saved script that fails gets the repair message, so it is not counted as a struggle too.
+  if (!ran.length && session && isTry(command) && !isMuted(projectRoot(cwd))) recordOutcome(session, false);
   const broke: string[] = [];
-  for (const { path, help } of scriptsRun(command, cwd)) {
+  for (const { path, help } of ran) {
     if (!help && recordFailure(path, errorLine(error))) broke.push(path);
   }
   return broke.length && !isMuted(projectRoot(cwd)) ? repair(broke) : null;
@@ -91,11 +109,13 @@ export function onBashFailure(command: string, cwd: string, error = ""): string 
 
 if (import.meta.main) {
   try {
-    const { cwd, session_id, tool_name, tool_input, hook_event_name, is_interrupt, error } = await Bun.stdin.json();
+    const { cwd, session_id, agent_id, tool_name, tool_input, hook_event_name, is_interrupt, error } = await Bun.stdin.json();
     let context: string | null = null;
+    // A subagent works on its own task, so its failures are kept apart.
+    const window = session_id && agent_id ? `${session_id}/${agent_id}` : session_id;
     if (tool_name === "Bash" && hook_event_name === "PostToolUseFailure") {
-      if (!is_interrupt) context = onBashFailure(tool_input.command, cwd, error);
-    } else if (tool_name === "Bash") context = onBash(tool_input.command, cwd, session_id);
+      if (!is_interrupt) context = onBashFailure(tool_input.command, cwd, error, window);
+    } else if (tool_name === "Bash") context = onBash(tool_input.command, cwd, session_id, window);
     if (context) {
       console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: hook_event_name, additionalContext: context } }));
     }

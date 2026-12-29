@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When a command works only after several failures, Claude is asked to save the working way as a script.
 - `/scriptsmith:scout` also looks in git history for repeated chores.
 
 ## 0.6.0
