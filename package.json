@@ -1,6 +1,7 @@
 {
   "name": "scriptsmith",
   "private": true,
+  "bin": { "scriptsmith": "bin/scriptsmith" },
   "scripts": {
     "build": "bun build.ts",
     "dev": "bun dev.ts",
