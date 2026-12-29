@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["web/src", "build.ts", "src"]
+  "include": ["web/src", "build.ts", "dev.ts", "src", "test"]
 }
