@@ -9,3 +9,7 @@
 - The last error line of a failed script is shown on the web page.
 - CI runs on macOS as well as Linux.
 - The skill gives Claude the full path to `scriptsmith` when it is not on `PATH`.
+- A stored error line no longer keeps part of a cut token, a password in a URL or an unquoted `password=` value.
+- A very long word in inline code no longer stalls the hook.
+- Only the 5,000 most recently used counters are kept.
+- With the home folder as project, its scripts are listed as global, so the page no longer offers a move that always fails.

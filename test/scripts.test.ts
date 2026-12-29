@@ -107,8 +107,8 @@ test("missing header still lists, long description is cut to one line of 200", (
 
 test("home as project lists once and promote refuses", () => {
   createScript(home, "h", "py", "project");
-  expect(listScripts(home)).toHaveLength(1);
-  expect(() => promoteScript(home, "h")).toThrow();
+  expect(listScripts(home).map((s) => s.scope)).toEqual(["global"]);
+  expect(() => promoteScript(home, "h")).toThrow("same");
 });
 
 test("setDescription strips newlines and keeps the rest", () => {

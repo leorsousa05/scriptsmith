@@ -7,6 +7,7 @@ import { dataDir } from "./paths";
 const NUDGE_AT = [3, 10];
 const ROUTINE_LENGTH = 3;
 const SESSIONS_KEPT = 20;
+const COUNTS_KEPT = 5000;
 
 function read<T>(file: string): Record<string, T> {
   try {
@@ -25,15 +26,21 @@ function write(file: string, data: object): void {
   renameSync(temp, join(dataDir(), file));
 }
 
+// Callers re-add the key they touch, so the least recently counted are the ones dropped.
+const writeCounts = (counts: Record<string, number>) =>
+  write("counts.json", Object.fromEntries(Object.entries(counts).slice(-COUNTS_KEPT)));
+
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** Counts one occurrence; returns the count when it is time to nudge, otherwise 0. */
 export function recordRepeat(root: string, signature: string): number {
   const counts = read<number>("counts.json");
   const key = countKey(root, signature);
-  counts[key] = (Number(counts[key]) || 0) + 1;
-  write("counts.json", counts);
-  return NUDGE_AT.includes(counts[key]) ? counts[key] : 0;
+  const count = (Number(counts[key]) || 0) + 1;
+  delete counts[key];
+  counts[key] = count;
+  writeCounts(counts);
+  return NUDGE_AT.includes(count) ? count : 0;
 }
 
 const routineKey = (history: string[]) => `routine ${history.join(" ")}`;
@@ -46,7 +53,7 @@ function silenceRotations(root: string, history: string[]): void {
     const rotated = routineKey([...history.slice(i), ...history.slice(0, i)]);
     if (rotated !== routineKey(history)) counts[countKey(root, rotated)] = Math.max(...NUDGE_AT);
   }
-  write("counts.json", counts);
+  writeCounts(counts);
 }
 
 /** Adds a command to the session's history; counts the run of the last few, unless they are one command repeated. */

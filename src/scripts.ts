@@ -53,7 +53,7 @@ function readScope(scope: Scope, cwd: string): Script[] {
 }
 
 export function listScripts(cwd: string): Script[] {
-  if (isHomeProject(cwd)) return readScope("global", cwd).map((script) => ({ ...script, scope: "project" }));
+  if (isHomeProject(cwd)) return readScope("global", cwd); // one folder, so it is listed once, as global
   return [...readScope("project", cwd), ...readScope("global", cwd)];
 }
 
@@ -126,8 +126,8 @@ export function checkScript(cwd: string, name: string): string[] {
 }
 
 export function promoteScript(cwd: string, name: string): string {
-  const { path } = findScript(cwd, name, "project");
   if (isHomeProject(cwd)) throw new Error("project and global folders are the same");
+  const { path } = findScript(cwd, name, "project");
   const target = join(freeDir(cwd, name, "global"), basename(path));
   copyFileSync(path, target, constants.COPYFILE_EXCL);
   unlinkSync(path);

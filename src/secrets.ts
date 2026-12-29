@@ -4,10 +4,16 @@ const SECRET = [
   /\b(sk-[\w-]{20}|ghp_\w{30}|github_pat_\w{30}|AKIA[0-9A-Z]{16}|xox[bp]-[\w-]{10})/,
   /(token|password|passwd|secret|api_?key)\w{0,20}["']?\s{0,8}[=:]\s{0,8}["'][^"'$\s{}<]{8}/i,
   /\bBearer [A-Za-z0-9._-]{16}/,
+  /:\/\/[^\s\/:@"'$<{]{1,64}:[^\s\/@"'$<{]+@/, // password inside a URL
 ];
 
 // Shell needs no quotes around a value; paths and $ references are left alone.
 const SHELL_SECRET = /^\s*(?:(?:export|local|readonly)\s+)?\w{0,30}(token|password|passwd|secret|api_?key)\w{0,20}=[^"'$\s(`<{\/~.][^$\s`]{7}/i;
+
+// Command output also names values mid-line without quotes, or after a space if they hold a digit; code does that too often to flag it there.
+const OUTPUT_SECRET = /(token|password|passwd|secret|api_?key)\w{0,20}["']?(\s{0,3}[=:]\s{0,3}|\s{1,3}(?=[^\s"']{0,40}\d))[^\s"']{8}/i;
+
+export const outputHasSecret = (line: string): boolean => OUTPUT_SECRET.test(line) || findSecrets(line, true).length > 0;
 
 /** 1-based numbers of the lines that look like they hold a secret. */
 export const findSecrets = (code: string, shell: boolean): number[] => {

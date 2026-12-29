@@ -3,7 +3,7 @@ const TRIVIAL_GIT = new Set("status diff log add commit push".split(" "));
 const INTERPRETER = /(^|\/)(python3?|node|bun|bash|sh|ruby|perl)$/;
 const HEREDOC = /<<-?[ \t]*\\?(['"]?)([\w-]+)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|$)/g;
 const LITERAL = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*/g;
-const USED = /\b(?:import|from|require)[ \t(]+([\w.]+)|([A-Za-z_][\w.]*)\(/g;
+const USED = /\b(?:import|from|require)[ \t(]+([\w.]+)|(?<![\w.])([A-Za-z_][\w.]*)\(/g;
 
 /** What inline code imports and calls, so that unrelated scripts get different shapes while values may change. */
 function fingerprint(body: string): string {

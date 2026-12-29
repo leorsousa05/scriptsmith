@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { home, projectRoot } from "../paths";
 import { listScripts } from "../scripts";
-import { findSecrets } from "../secrets";
+import { outputHasSecret } from "../secrets";
 import { commandWords, shapeOf, signature } from "../signature";
 import { recordFailure, recordRepeat, recordRoutine, recordUse } from "../state";
 
@@ -61,8 +61,9 @@ export function onBash(command: string, cwd: string, session?: string): string |
 
 /** The last line of the output, which is usually the error itself. Kept on disk, so never a secret. */
 function errorLine(output: string): string {
-  const line = output.trim().split("\n").at(-1)!.trim().slice(0, MAX_ERROR);
-  return findSecrets(line, true).length ? "(hidden: looks like a secret)" : line;
+  const line = output.trim().split("\n").at(-1)!.trim();
+  // Checked before the cut, which could leave half a token that no pattern knows.
+  return outputHasSecret(line) ? "(hidden: looks like a secret)" : line.slice(0, MAX_ERROR);
 }
 
 // shortcut: a failed command marks every script it ran, as the hook cannot tell which part failed.

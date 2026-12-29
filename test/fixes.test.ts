@@ -1,12 +1,13 @@
 import { beforeEach, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onBash, onBashFailure } from "../src/hooks/post-tool-use";
 import { checkScript, createScript, deleteScript, setDescription } from "../src/scripts";
-import { findSecrets } from "../src/secrets";
+import { findSecrets, outputHasSecret } from "../src/secrets";
 import { signature } from "../src/signature";
-import { recordUse, usage } from "../src/state";
+import { dataDir } from "../src/paths";
+import { recordRepeat, recordUse, usage } from "../src/state";
 
 let cwd: string;
 beforeEach(() => {
@@ -79,4 +80,46 @@ test("unquoted shell secrets are flagged, references, paths and python code are 
     expect([line, findSecrets(line, true)]).toEqual([line, []]);
   }
   expect(findSecrets("api_key = load_key_from_env()", false)).toEqual([]);
+});
+
+test("a stored error line never keeps part of a token or a password", () => {
+  const path = createScript(cwd, "a", "sh", "project");
+  const errors = [
+    `${"x".repeat(180)} ghp_${"A".repeat(36)}`,
+    "curl: (22) https://bob:hunter2pass@host/x returned 403",
+    "login failed for password=hunter2pass",
+  ];
+  for (const error of errors) {
+    onBashFailure("bash .claude/scripts/a.sh", cwd, error);
+    expect([error, usage(path).lastError]).toEqual([error, "(hidden: looks like a secret)"]);
+  }
+  expect(findSecrets('url = f"https://{user}:{password}@host"', false)).toEqual([]);
+  expect(findSecrets('curl "https://$USER:$PASS@host"', true)).toEqual([]);
+});
+
+test("a very long word in inline code does not stall the hook", () => {
+  const started = performance.now();
+  signature(`python3 - <<'EOF'\nx = ${"a".repeat(80_000)}\nEOF`);
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
+test("old counters are dropped, recently used ones are kept", () => {
+  mkdirSync(dataDir(), { recursive: true });
+  const old = Object.fromEntries(Array.from({ length: 6000 }, (_, i) => [`k${i}`, 1]));
+  writeFileSync(join(dataDir(), "counts.json"), JSON.stringify(old));
+  recordRepeat(cwd, "kept");
+  recordRepeat(cwd, "kept");
+  const counts = JSON.parse(readFileSync(join(dataDir(), "counts.json"), "utf8"));
+  expect(Object.keys(counts)).toHaveLength(5000);
+  expect(counts.k0).toBeUndefined();
+  expect(recordRepeat(cwd, "kept")).toBe(3);
+});
+
+test("space-separated secrets and long URL passwords are hidden, plain messages are not", () => {
+  for (const line of ["--password supersecret123 rejected", "token abcdef123456 expired", `https://bob:${"a".repeat(140)}@host`]) {
+    expect([line, outputHasSecret(line)]).toEqual([line, true]);
+  }
+  for (const line of ["password authentication failed for user bob", "token has expired, run login again"]) {
+    expect([line, outputHasSecret(line)]).toEqual([line, false]);
+  }
 });
