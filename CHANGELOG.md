@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A static demo of the web page, with made-up data, is built into `docs/demo`.
 - The web page lists the scripts of other projects. For this, the folder paths of projects with scripts are now saved in `~/.claude/scriptsmith/`.
 - `/scriptsmith:playbook <job>` turns a routine into a project skill that mixes scripts, judgment and stops; the web page shows its steps.
 - `/scriptsmith:review` proposes merges, repairs and deletions for the saved scripts, and changes nothing without a yes.

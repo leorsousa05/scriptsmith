@@ -130,7 +130,7 @@ Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project, `/scr
 
 ## Development
 
-The page is React, TypeScript and Tailwind in `web/src`. Its build in `web/dist` is committed, so using the plugin needs no packages; changing the page does.
+The page is React, TypeScript and Tailwind in `web/src`. The same build writes a static demo with made-up data to `docs/demo`. Its build in `web/dist` is committed, so using the plugin needs no packages; changing the page does.
 
 ```bash
 bun install
