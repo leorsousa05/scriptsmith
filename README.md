@@ -110,7 +110,7 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | `scriptsmith mute` / `unmute` | Stop or resume save suggestions in this project. Saved scripts stay listed and counted |
 | `scriptsmith ui` | Serve the web page |
 
-Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project and `/scriptsmith:ui` opens the web page.
+Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project, `/scriptsmith:review` tidies the saved ones (each change waits for your yes) and `/scriptsmith:ui` opens the web page.
 
 ## Limits
 
