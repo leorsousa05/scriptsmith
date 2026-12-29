@@ -38,7 +38,8 @@ function core(words: Word[]): Word[] {
   let i = 0;
   while (i < words.length) {
     const { text } = words[i];
-    if (/^\w+=/.test(text) || PREFIX.has(text)) i++;
+    if (text === "rtk" && words[i + 1]?.text === "bypass") i += 2;
+    else if (/^\w+=/.test(text) || PREFIX.has(text)) i++;
     else if (text === "uv" && words[i + 1]?.text === "run") i += 2;
     else if (text === "timeout") {
       i++;

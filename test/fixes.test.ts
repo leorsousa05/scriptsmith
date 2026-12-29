@@ -123,3 +123,11 @@ test("space-separated secrets and long URL passwords are hidden, plain messages 
     expect([line, outputHasSecret(line)]).toEqual([line, false]);
   }
 });
+
+test("rtk bypass is a wrapper, not the program", () => {
+  expect(signature("rtk bypass git status")).toBeNull();
+  expect(signature("rtk bypass bun test a b c")).toBe(signature("bun test a b c"));
+  const path = createScript(cwd, "a", "sh", "project");
+  onBash("rtk bypass bash .claude/scripts/a.sh", cwd);
+  expect(usage(path).count).toBe(1);
+});

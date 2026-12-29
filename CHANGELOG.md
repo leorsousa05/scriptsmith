@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- `rtk bypass <command>` counts as the command itself.
+
 ## 0.3.0
 
 - Unrelated inline scripts (`python3 -c`, heredocs) no longer count as the same task.
