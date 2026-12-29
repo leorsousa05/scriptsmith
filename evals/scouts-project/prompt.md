@@ -1,0 +1,7 @@
+---
+model: claude-haiku-5-5
+max_turns: 20
+allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+---
+
+/scriptsmith:scout

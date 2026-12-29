@@ -42,6 +42,8 @@ claude plugin install scriptsmith@scriptsmith
 
 Or try it for one session only, with `git clone https://github.com/leorsousa05/scriptsmith` and `claude --plugin-dir ./scriptsmith`. Then work as usual.
 
+To start with scripts on day one, run `/scriptsmith:scout` inside a project. Claude reads how the project is worked on, proposes a few safe development scripts and builds the ones you pick.
+
 > [!TIP]
 > Saving a script is fully automatic in auto mode. Claude Code protects the `.claude/` folder, so other permission modes ask you before the file is written.
 
@@ -104,6 +106,8 @@ Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own t
 | `scriptsmith mute` / `unmute` | Stop or resume save suggestions in this project. Saved scripts stay listed and counted |
 | `scriptsmith ui` | Serve the web page |
 
+Inside Claude Code, `/scriptsmith:scout` proposes scripts for the project and `/scriptsmith:ui` opens the web page.
+
 ## Limits
 
 - Claude decides what is worth saving. It may script something you only needed once, or skip something you wanted. Use the web page to clean up.
@@ -129,7 +133,7 @@ bun run typecheck
 bun test
 ```
 
-Two eval cases in `evals/` check that Claude tries to save a script and reuses a saved one (the eval sandbox cannot write to `.claude/`, so saving itself is not checked). They call the model, so they cost money, and on Linux need `bubblewrap`, `socat` and unrestricted user namespaces (Ubuntu restricts them by default, and then every shell command in the run fails):
+Three eval cases in `evals/` check that Claude tries to save a script, reuses a saved one and scouts a project without proposing a deploy (the eval sandbox cannot write to `.claude/`, so saving itself is not checked). They call the model, so they cost money, and on Linux need `bubblewrap`, `socat` and unrestricted user namespaces (Ubuntu restricts them by default, and then every shell command in the run fails):
 
 ```bash
 claude plugin eval . --scaffold --ablation none \

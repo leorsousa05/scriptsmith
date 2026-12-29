@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/scriptsmith:scout` reads a project and proposes safe development scripts, then builds the ones you pick.
+
 ## 0.5.0
 
 - The web page's Overview shows an estimate of the tokens saved scripts spared Claude from writing again, with a 30-day trend of reuses. It replaces "Runs per script".
