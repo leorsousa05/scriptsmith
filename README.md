@@ -1,20 +1,27 @@
 <div align="center">
 
-<img src="assets/blacksmith-forge.png" alt="Blacksmith forging a blade on an anvil" width="260">
+<img src="assets/blacksmith-forge.png" alt="Blacksmith forging a blade on an anvil" width="220">
 
 # Scriptsmith
 
 **Claude does it once by hand, then keeps a script.**
 
-[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-5b5bd6?style=flat-square)](https://code.claude.com/docs/en/plugins-reference)
-[![Bun](https://img.shields.io/badge/Bun-TypeScript-000?style=flat-square&logo=bun)](https://bun.sh)
-[![Python](https://img.shields.io/badge/Python-3-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
+A [Claude Code](https://code.claude.com) plugin that turns repeated shell work into saved scripts, with a local web page to manage them.
 
-[Getting started](#getting-started) · [How it works](#how-it-works) · [Web page](#web-page) · [Commands](#commands) · [Limits](#limits)
+[![CI](https://img.shields.io/github/actions/workflow/status/leorsousa05/scriptsmith/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/leorsousa05/scriptsmith/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-5b5bd6?style=flat-square)](https://code.claude.com/docs/en/plugins-reference)
+![Linux and macOS](https://img.shields.io/badge/Linux_%7C_macOS-lightgrey?style=flat-square)
+
+[Getting started](#getting-started) · [How it works](#how-it-works) · [Web page](#web-page) · [Commands](#commands) · [Limits](#limits) · [Development](#development)
+
+<img src="assets/web-page.png" alt="Scriptsmith web page showing a script as four connected steps, with its code and details below" width="820">
 
 </div>
 
-Scriptsmith is a [Claude Code](https://code.claude.com) plugin that turns repeated work into saved scripts. When a task is likely to come back, Claude writes a small Python or shell script for it, and runs that script the next time instead of working it out again. You browse and clean up the scripts in a local web page.
+## Why
+
+Ask Claude for the same thing twice and it works it out twice. With Scriptsmith, a task that is likely to come back becomes a small Python or shell script. Next time Claude runs the script.
 
 ```text
 > What is the total amount per status in orders/north.csv?
@@ -23,6 +30,10 @@ Scriptsmith is a [Claude Code](https://code.claude.com) plugin that turns repeat
 > Now south.
   python3 .claude/scripts/total-by-status.py orders/south.csv
 ```
+
+- **Saved without asking** in auto mode, when a task repeats or will likely return with other values.
+- **Plain files** in your repository, so you can read, review and commit them.
+- **Visible**: every script shows as a workflow, with its runs and its last failure.
 
 ## Getting started
 
@@ -63,7 +74,7 @@ Or try it for one session only, with `git clone https://github.com/leorsousa05/s
 | --- | --- |
 | Project scripts, committed with your code | `<project>/.claude/scripts/` |
 | Global scripts, available everywhere | `~/.claude/scripts/` |
-| Counters: hashes and counts, no command text. For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
+| Counters: hashes and counts, no command text (the 5,000 most recently used). For a failed script, the last error line (hidden if it looks like a secret) | `~/.claude/scriptsmith/` |
 
 Claude runs scripts by their path, so permission prompts always show the real script.
 
@@ -85,7 +96,7 @@ A script without step comments shows as a single block; ask Claude to add them. 
 
 ## Commands
 
-Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own terminal, use the full path to `bin/scriptsmith`.
+Claude has `scriptsmith` on its `PATH` while the plugin is loaded. In your own terminal, use the full path to `bin/scriptsmith`, or run `bun link` once inside a clone of this repository to put `scriptsmith` on your `PATH`.
 
 | Command | What it does |
 | --- | --- |
